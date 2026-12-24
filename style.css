@@ -37,13 +37,15 @@ body {
   display: none !important;
 }
 
-/* Attractive Wetland Background */
-.wetland-bg {
+/* 2D HTML5 Canvas Wetland Environment */
+.wetland-canvas {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100%;
   z-index: -1;
-  overflow: hidden;
   pointer-events: none;
+  display: block;
 }
 
 .bg-sky {
