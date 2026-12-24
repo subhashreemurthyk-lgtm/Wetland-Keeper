@@ -121,24 +121,27 @@
   }
 
   function initGame(level = 1) {
-    const isL2 = level === 2;
+    const isHard = level >= 2;
+    const maxTurnsMap = { 1: 12, 2: 8, 3: 8, 4: 7 };
     state = {
       level,
       turn: 1,
-      maxTurns: isL2 ? 8 : 12,
-      score: isL2 && state.score ? state.score : 0,
-      timeLeft: isL2 ? 30 : 45,
-      ap: isL2 ? 2 : 3,
-      maxAp: isL2 ? 2 : 3,
-      seeds: isL2 ? 35 : 40,
+      maxTurns: maxTurnsMap[level] || 8,
+      score: level > 1 && state.score ? state.score : 0,
+      timeLeft: level >= 4 ? 25 : isHard ? 30 : 45,
+      ap: isHard ? 2 : 3,
+      maxAp: isHard ? 2 : 3,
+      seeds: level >= 4 ? 30 : isHard ? 35 : 40,
       water: 60,
-      health: isL2 ? 75 : 80,
+      health: level >= 4 ? 70 : isHard ? 75 : 80,
       selectedTool: "reeds",
       selectedTileId: null,
-      tutorialStep: isL2 ? 4 : 1,
+      tutorialStep: level > 1 ? 4 : 1,
       puzzleSolvedOnce: false,
-      level1Complete: isL2,
-      level2Complete: false,
+      level1Complete: level > 1,
+      level2Complete: level > 2,
+      level3Complete: level > 3,
+      level4Complete: false,
       speciesHealth: { frogs: 80, fish: 80, ducks: 80, birds: 80 },
       endless: false,
       gameOver: false,
@@ -146,12 +149,12 @@
       logs: [],
     };
     window.wetlandLevel = level;
-    window.wetlandDifficulty = 1;
+    window.wetlandDifficulty = 1 + (level - 1) * 0.25;
     startTimer();
     btnNextLevel.classList.add("hidden");
-    if (isL2) {
+    if (level > 1) {
       tutorialBannerEl.classList.add("hidden");
-      addLog("Level 2: Moving blockers, tighter timing (2 AP/season, 8 seasons), and stricter water puzzle!", "warn");
+      addLog(`Level ${level}: Advanced challenges, faster blockers, and stricter water targets!`, "warn");
     } else {
       tutorialBannerEl.classList.remove("hidden");
       addLog("Welcome, Keeper! Restore the marshland and reach 100 Biodiversity.", "info");
@@ -550,22 +553,31 @@
       }
     }
 
-    if (!state.endless && state.level === 2 && !state.level2Complete) {
-      const level2Done = bio >= 50 && state.health >= 75 && state.puzzleSolvedOnce;
-      if (level2Done) {
-        state.level2Complete = true;
+    if (!state.endless && state.level >= 2) {
+      const targetBio = state.level === 4 ? 70 : state.level === 3 ? 60 : 50;
+      const targetHealth = state.level === 4 ? 80 : 75;
+      const levelDone = bio >= targetBio && state.health >= targetHealth && state.puzzleSolvedOnce;
+      if (levelDone) {
         state.gameOver = true;
-        endTitle.textContent = "Level 2 Complete!";
-        endMessage.textContent = `Master Keeper! You conquered Level 2's tighter timing with ${state.score} Score and ${bio} Biodiversity!`;
-        btnNextLevel.classList.add("hidden");
+        const grandBonus = state.level === 4 ? 250 : 100;
+        const consBonus = state.health >= 90 ? 100 : 0;
+        state.score += grandBonus + consBonus;
+        endTitle.textContent = state.level === 4 ? "Level 4 Complete — Grand Master!" : `Level ${state.level} Complete!`;
+        endMessage.textContent = `Outstanding! Score: ${state.score} (+${grandBonus} Level Bonus${consBonus ? ", +100 Conservation Bonus" : ""}), Biodiversity: ${bio}, Health: ${state.health}%.`;
+        if (state.level < 4) {
+          btnNextLevel.textContent = `Next: Level ${state.level + 1}`;
+          btnNextLevel.classList.remove("hidden");
+        } else {
+          btnNextLevel.classList.add("hidden");
+        }
         btnEndContinue.classList.remove("hidden");
         endModal.classList.remove("hidden");
         return;
       }
       if (state.turn > state.maxTurns) {
         state.gameOver = true;
-        endTitle.textContent = "Time's Up — Level 2";
-        endMessage.textContent = `You ran out of seasons (${state.maxTurns}) in Level 2. Final Score: ${state.score}, Biodiversity: ${bio}.`;
+        endTitle.textContent = `Time's Up — Level ${state.level}`;
+        endMessage.textContent = `You ran out of seasons (${state.maxTurns}) in Level ${state.level}. Final Score: ${state.score}, Biodiversity: ${bio}.`;
         btnNextLevel.classList.add("hidden");
         btnEndContinue.classList.add("hidden");
         endModal.classList.remove("hidden");
@@ -669,7 +681,10 @@
 
   function isPuzzleSolved() {
     const openGates = state.tiles.filter((t) => t.type === "gate" && t.gateOpen).length;
-    if (state.level === 2) {
+    if (state.level === 4) {
+      return state.water >= 52 && state.water <= 62 && openGates >= 2;
+    }
+    if (state.level >= 2) {
       return state.water >= 50 && state.water <= 65 && openGates >= 2;
     }
     return state.water >= 40 && state.water <= 75 && openGates >= 1;
@@ -678,17 +693,19 @@
   function renderPuzzle() {
     const solved = isPuzzleSolved();
     puzzleDescEl.textContent =
-      state.level === 2
-        ? "Level 2 Puzzle: Keep Water Level between 50%–65% and have BOTH Water Gates OPEN."
-        : "Keep Water Level between 40%–75% and have at least 1 Water Gate OPEN.";
+      state.level === 4
+        ? "Level 4 Puzzle: Keep Water Level between 52%–62% and have BOTH Water Gates OPEN."
+        : state.level >= 2
+          ? `Level ${state.level} Puzzle: Keep Water Level between 50%–65% and have BOTH Water Gates OPEN.`
+          : "Keep Water Level between 40%–75% and have at least 1 Water Gate OPEN.";
     puzzleStatusEl.textContent = solved ? "Solved! (+15 Seeds, +8% Health on Next Season)" : "In Progress";
     puzzleStatusEl.className = `puzzle-status${solved ? " solved" : ""}`;
   }
 
   function renderObjectivesAndTutorial() {
     const bio = calculateBiodiversity();
-    const targetBio = state.level === 2 ? 50 : 30;
-    const targetHealth = state.level === 2 ? 75 : 70;
+    const targetBio = state.level === 4 ? 70 : state.level === 3 ? 60 : state.level === 2 ? 50 : 30;
+    const targetHealth = state.level === 4 ? 80 : state.level >= 2 ? 75 : 70;
     const bioDone = bio >= targetBio;
     const healthDone = state.health >= targetHealth;
     const puzzleDone = state.puzzleSolvedOnce;
@@ -852,7 +869,7 @@
   });
 
   document.getElementById("btn-end-turn").addEventListener("click", nextSeason);
-  document.getElementById("btn-next-level").addEventListener("click", () => initGame(2));
+  document.getElementById("btn-next-level").addEventListener("click", () => initGame((state.level || 1) + 1));
   document.getElementById("btn-restart").addEventListener("click", () => initGame(state.level || 1));
   document.getElementById("btn-end-restart").addEventListener("click", () => initGame(state.level || 1));
   btnEndContinue.addEventListener("click", () => {
