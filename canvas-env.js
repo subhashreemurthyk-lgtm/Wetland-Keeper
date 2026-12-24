@@ -7,10 +7,52 @@
   let height = 0;
   let time = 0;
 
-  // Deterministic pseudo-random helper for consistent scenery
+  // Player (Wetland Keeper) state
+  const player = {
+    x: 200,
+    y: 420,
+    radius: 14,
+    speed: 210, // px per second
+    targetX: null,
+    targetY: null,
+    facing: 1,
+    score: 0,
+  };
+
+  const keys = {
+    up: false,
+    down: false,
+    left: false,
+    right: false,
+  };
+
+  // Interactive collectibles (floating debris to clean & wild seeds to gather)
+  const collectibles = [];
+
   function seeded(seed) {
     const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
     return x - Math.floor(x);
+  }
+
+  function getRocks() {
+    return [
+      { x: width * 0.12, y: height * 0.72, rx: 18, ry: 11 },
+      { x: width * 0.15, y: height * 0.73, rx: 11, ry: 7 },
+      { x: width * 0.62, y: height * 0.71, rx: 22, ry: 12 },
+      { x: width * 0.88, y: height * 0.76, rx: 16, ry: 10 },
+    ];
+  }
+
+  function spawnCollectible() {
+    if (collectibles.length >= 6 || width === 0) return;
+    const isSeed = Math.random() < 0.6;
+    collectibles.push({
+      x: 40 + Math.random() * (width - 80),
+      y: height * 0.64 + Math.random() * (height * 0.3),
+      radius: 10,
+      type: isSeed ? "seed" : "debris",
+      bobOffset: Math.random() * Math.PI * 2,
+    });
   }
 
   function resize() {
@@ -20,6 +62,106 @@
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Keep player within new bounds
+    player.x = Math.max(player.radius, Math.min(width - player.radius, player.x));
+    player.y = Math.max(height * 0.58, Math.min(height - player.radius, player.y));
+  }
+
+  // Keyboard controls (WASD / Arrow keys)
+  window.addEventListener("keydown", (e) => {
+    const k = e.key.toLowerCase();
+    if (k === "w" || e.key === "ArrowUp") keys.up = true;
+    if (k === "s" || e.key === "ArrowDown") keys.down = true;
+    if (k === "a" || e.key === "ArrowLeft") keys.left = true;
+    if (k === "d" || e.key === "ArrowRight") keys.right = true;
+  });
+
+  window.addEventListener("keyup", (e) => {
+    const k = e.key.toLowerCase();
+    if (k === "w" || e.key === "ArrowUp") keys.up = false;
+    if (k === "s" || e.key === "ArrowDown") keys.down = false;
+    if (k === "a" || e.key === "ArrowLeft") keys.left = false;
+    if (k === "d" || e.key === "ArrowRight") keys.right = false;
+  });
+
+  // Click/tap on canvas to move player
+  window.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button, .modal-card, .wetland-grid, .toolbelt, .panel")) return;
+    player.targetX = e.clientX;
+    player.targetY = Math.max(height * 0.58, e.clientY);
+  });
+
+  function updatePlayer(dt) {
+    let dx = 0;
+    let dy = 0;
+
+    if (keys.left) dx -= 1;
+    if (keys.right) dx += 1;
+    if (keys.up) dy -= 1;
+    if (keys.down) dy += 1;
+
+    if (dx !== 0 || dy !== 0) {
+      player.targetX = null;
+      player.targetY = null;
+    } else if (player.targetX !== null && player.targetY !== null) {
+      const tx = player.targetX - player.x;
+      const ty = player.targetY - player.y;
+      const dist = Math.hypot(tx, ty);
+      if (dist > 6) {
+        dx = tx / dist;
+        dy = ty / dist;
+      } else {
+        player.targetX = null;
+        player.targetY = null;
+      }
+    }
+
+    // Normalize diagonal movement
+    const len = Math.hypot(dx, dy);
+    if (len > 0) {
+      dx /= len;
+      dy /= len;
+      if (dx !== 0) player.facing = dx > 0 ? 1 : -1;
+    }
+
+    // Slow down slightly when wading in deep water
+    const inWater = player.y > height * 0.68;
+    const currentSpeed = inWater ? player.speed * 0.78 : player.speed;
+
+    player.x += dx * currentSpeed * dt;
+    player.y += dy * currentSpeed * dt;
+
+    // Boundary collision
+    const minY = height * 0.58;
+    player.x = Math.max(player.radius, Math.min(width - player.radius, player.x));
+    player.y = Math.max(minY, Math.min(height - player.radius, player.y));
+
+    // Rock collision detection (circle vs ellipse approximation)
+    for (const r of getRocks()) {
+      const rx = player.x - r.x;
+      const ry = player.y - r.y;
+      const hitRadius = Math.max(r.rx, r.ry) + player.radius;
+      const dist = Math.hypot(rx, ry);
+      if (dist < hitRadius && dist > 0.001) {
+        const push = hitRadius - dist;
+        player.x += (rx / dist) * push;
+        player.y += (ry / dist) * push;
+      }
+    }
+
+    // Collectible pickup collision
+    for (let i = collectibles.length - 1; i >= 0; i--) {
+      const c = collectibles[i];
+      const dist = Math.hypot(player.x - c.x, player.y - c.y);
+      if (dist < player.radius + c.radius + 4) {
+        collectibles.splice(i, 1);
+        player.score += 1;
+        if (window.onWetlandCollect) {
+          window.onWetlandCollect(c.type);
+        }
+      }
+    }
   }
 
   function drawSky() {
@@ -30,7 +172,6 @@
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // Warm sun/moon glow
     const sunX = width * 0.8;
     const sunY = height * 0.18;
     const sunGrad = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 130);
@@ -46,7 +187,6 @@
   function drawGrassBanks() {
     const horizon = height * 0.52;
 
-    // Distant rolling grass hill
     ctx.fillStyle = "#1d3d2b";
     ctx.beginPath();
     ctx.moveTo(0, horizon + 20);
@@ -59,7 +199,6 @@
     ctx.closePath();
     ctx.fill();
 
-    // Foreground lush grass bank
     const bankGrad = ctx.createLinearGradient(0, horizon, 0, height);
     bankGrad.addColorStop(0, "#2b5336");
     bankGrad.addColorStop(1, "#14291c");
@@ -79,7 +218,6 @@
   function drawWaterAndPonds() {
     const waterTop = height * 0.66;
 
-    // Main wetland water body
     const waterGrad = ctx.createLinearGradient(0, waterTop, 0, height);
     waterGrad.addColorStop(0, "#1f5666");
     waterGrad.addColorStop(0.5, "#16404d");
@@ -96,18 +234,15 @@
     ctx.closePath();
     ctx.fill();
 
-    // Secondary calm pond on the left
     ctx.fillStyle = "rgba(38, 98, 114, 0.72)";
     ctx.beginPath();
     ctx.ellipse(width * 0.22, height * 0.78, width * 0.16, height * 0.075, -0.05, 0, Math.PI * 2);
     ctx.fill();
 
-    // Secondary calm pond on the right
     ctx.beginPath();
     ctx.ellipse(width * 0.78, height * 0.82, width * 0.18, height * 0.08, 0.06, 0, Math.PI * 2);
     ctx.fill();
 
-    // Animated water ripples
     ctx.strokeStyle = "rgba(168, 218, 220, 0.22)";
     ctx.lineWidth = 1.5;
     for (let i = 0; i < 8; i++) {
@@ -122,11 +257,9 @@
   }
 
   function drawTree(x, y, scale) {
-    // Trunk
     ctx.fillStyle = "#3b2c22";
     ctx.fillRect(x - 5 * scale, y - 48 * scale, 10 * scale, 52 * scale);
 
-    // Layered foliage
     const clusters = [
       { dx: 0, dy: -64, r: 28, color: "#2d5a36" },
       { dx: -18, dy: -48, r: 22, color: "#244a2c" },
@@ -150,19 +283,12 @@
   }
 
   function drawRocks() {
-    const rocks = [
-      { x: width * 0.12, y: height * 0.72, rx: 18, ry: 11 },
-      { x: width * 0.15, y: height * 0.73, rx: 11, ry: 7 },
-      { x: width * 0.62, y: height * 0.71, rx: 22, ry: 12 },
-      { x: width * 0.88, y: height * 0.76, rx: 16, ry: 10 },
-    ];
-    for (const r of rocks) {
+    for (const r of getRocks()) {
       ctx.fillStyle = "#4b5550";
       ctx.beginPath();
       ctx.ellipse(r.x, r.y, r.rx, r.ry, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Subtle moss highlight
       ctx.fillStyle = "rgba(106, 153, 78, 0.55)";
       ctx.beginPath();
       ctx.ellipse(r.x - r.rx * 0.2, r.y - r.ry * 0.25, r.rx * 0.55, r.ry * 0.4, 0, 0, Math.PI * 2);
@@ -184,7 +310,6 @@
       const bob = Math.sin(time * 1.5 + i) * 2;
       const py = p.y + bob;
 
-      // Lily pad with notch
       ctx.fillStyle = "#4f8a4b";
       ctx.beginPath();
       ctx.moveTo(p.x, py);
@@ -205,6 +330,47 @@
     }
   }
 
+  function drawCollectibles() {
+    for (const c of collectibles) {
+      const bob = Math.sin(time * 2.5 + c.bobOffset) * 3;
+      const cy = c.y + bob;
+      ctx.fillStyle = c.type === "seed" ? "#e9c46a" : "#e07a5f";
+      ctx.beginPath();
+      ctx.arc(c.x, cy, c.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(255,255,255,0.6)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  }
+
+  function drawPlayer() {
+    // Shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.beginPath();
+    ctx.ellipse(player.x, player.y + player.radius - 2, player.radius * 0.9, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Keeper Cloak / Body
+    ctx.fillStyle = "#8ab156";
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Keeper Hat
+    ctx.fillStyle = "#3a5a40";
+    ctx.beginPath();
+    ctx.ellipse(player.x, player.y - 6, player.radius * 1.05, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eyes
+    ctx.fillStyle = "#0b1911";
+    ctx.beginPath();
+    ctx.arc(player.x + player.facing * 4, player.y - 1, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   function drawSwayingGrass() {
     const count = Math.floor(width / 22);
     ctx.strokeStyle = "#6a994e";
@@ -223,19 +389,30 @@
     }
   }
 
-  function render() {
-    time += 0.016;
+  let lastTime = performance.now();
+  function render(now) {
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    time += dt;
+
+    updatePlayer(dt);
+    if (Math.random() < 0.015) spawnCollectible();
+
     drawSky();
     drawGrassBanks();
     drawTrees();
     drawWaterAndPonds();
     drawRocks();
     drawLilyPads();
+    drawCollectibles();
+    drawPlayer();
     drawSwayingGrass();
+
     requestAnimationFrame(render);
   }
 
   window.addEventListener("resize", resize);
   resize();
-  render();
+  for (let i = 0; i < 4; i++) spawnCollectible();
+  requestAnimationFrame(render);
 })();

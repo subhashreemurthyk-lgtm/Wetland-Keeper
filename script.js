@@ -436,7 +436,22 @@
   function showGame() {
     mainMenuEl.classList.add("hidden");
     gameShellEl.classList.remove("hidden");
-    initGame();
+    window.onWetlandCollect = (type) => {
+    if (!state || state.gameOver) return;
+    if (type === "seed") {
+      state.seeds += 5;
+      addLog("Keeper gathered +5 wild seeds from the marsh.", "info");
+      playTone(540, 0.07);
+    } else {
+      state.health = Math.min(100, state.health + 3);
+      addLog("Keeper cleared floating debris (+3% Ecosystem Health).", "info");
+      playTone(420, 0.07);
+    }
+    renderHud();
+    renderLog();
+  };
+
+  initGame();
   }
 
   function showMenu() {
@@ -481,6 +496,21 @@
       nextSeason();
     }
   });
+
+  window.onWetlandCollect = (type) => {
+    if (!state || state.gameOver) return;
+    if (type === "seed") {
+      state.seeds += 5;
+      addLog("Keeper gathered +5 wild seeds from the marsh.", "info");
+      playTone(540, 0.07);
+    } else {
+      state.health = Math.min(100, state.health + 3);
+      addLog("Keeper cleared floating debris (+3% Ecosystem Health).", "info");
+      playTone(420, 0.07);
+    }
+    renderHud();
+    renderLog();
+  };
 
   initGame();
 })();
