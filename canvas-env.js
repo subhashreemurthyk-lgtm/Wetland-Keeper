@@ -618,6 +618,20 @@
       }
     }
 
+    // Animated Rainfall
+    if (window.wetlandRaining) {
+      ctx.strokeStyle = "rgba(168, 218, 220, 0.45)";
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i < 45; i++) {
+        const rx = (seeded(i + 300) * width + time * 120) % width;
+        const ry = (seeded(i + 350) * height + time * 420) % height;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 5, ry + 14);
+        ctx.stroke();
+      }
+    }
+
     requestAnimationFrame(render);
   }
 

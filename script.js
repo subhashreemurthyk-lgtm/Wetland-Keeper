@@ -400,9 +400,14 @@
       addLog(`Water leakage drained -${leak}% water through open gates/overflow.`, "warn");
     }
 
-    // Random Environmental Challenge
+    // Random Environmental Challenge & Rainfall
     const challengeRoll = Math.random();
-    if (challengeRoll < 0.28) {
+    window.wetlandRaining = name === "Spring" || (state.level === 4 && challengeRoll < 0.55);
+    if (window.wetlandRaining && name !== "Spring") {
+      const rainBoost = 12 + Math.floor(Math.random() * 7);
+      state.water = Math.min(100, state.water + rainBoost);
+      addLog(`Rainfall Surge! +${rainBoost}% Water Level — manage your gates!`, "info");
+    } else if (challengeRoll < 0.28) {
       evap += 6;
       addLog("Environmental Challenge: Heatwave! Extra evaporation this season.", "warn");
     } else if (challengeRoll < 0.5) {
