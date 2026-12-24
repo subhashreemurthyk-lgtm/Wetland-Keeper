@@ -26,6 +26,8 @@
   const hudHealthText = document.getElementById("hud-health-text");
   const hudHealthFill = document.getElementById("hud-health-fill");
   const inspectorEl = document.getElementById("tile-inspector");
+  const puzzleDescEl = document.getElementById("puzzle-desc");
+  const puzzleStatusEl = document.getElementById("puzzle-status");
   const logEl = document.getElementById("field-log");
   const toolBtns = document.querySelectorAll(".tool-btn");
   const helpModal = document.getElementById("help-modal");
@@ -64,8 +66,16 @@
       let reeds = false;
       let algae = false;
       let wildlife = null;
+      let gateOpen = false;
 
-      if (rand < 0.25) {
+      if (i === 6 || i === 13) {
+        type = "gate";
+        moisture = 60;
+        gateOpen = i === 6;
+      } else if (i === 8 || i === 16) {
+        type = "drainage";
+        moisture = 40;
+      } else if (rand < 0.25) {
         type = "shallow";
         moisture = 75;
       } else if (rand < 0.4) {
@@ -87,6 +97,7 @@
         reeds,
         algae,
         wildlife,
+        gateOpen,
       });
     }
     return tiles;
@@ -139,6 +150,16 @@
   }
 
   function getTileVisual(tile) {
+    if (tile.type === "gate") {
+      return {
+        cls: "tile-gate",
+        icon: tile.gateOpen ? "🔓" : "🔒",
+        label: tile.gateOpen ? "Gate: OPEN" : "Gate: CLOSED",
+      };
+    }
+    if (tile.type === "drainage") {
+      return { cls: "tile-drainage", icon: "🕳️", label: "Drainage" };
+    }
     if (tile.algae) return { cls: "tile-algae", icon: "🦠", label: "Algae Bloom" };
     if (tile.wildlife && tile.reeds) return { cls: "tile-thriving", icon: tile.wildlife.split(" ")[0], label: tile.wildlife.split(" ")[1] };
     if (tile.reeds) return { cls: "tile-reeds", icon: "🌾", label: "Reed Bed" };
@@ -148,6 +169,24 @@
 
   function applyTool(tile) {
     if (state.gameOver) return;
+
+    // Clicking a Water Gate toggles it for free (0 AP)
+    if (tile.type === "gate") {
+      tile.gateOpen = !tile.gateOpen;
+      addLog(`Water Gate at (${tile.row},${tile.col}) ${tile.gateOpen ? "OPENED" : "CLOSED"}.`, "info");
+      playTone(tile.gateOpen ? 480 : 320, 0.08);
+      state.selectedTileId = tile.id;
+      renderAll();
+      return;
+    }
+
+    if (tile.type === "drainage") {
+      addLog(`Drainage Area (${tile.row},${tile.col}) channels excess water away.`, "info");
+      state.selectedTileId = tile.id;
+      renderAll();
+      return;
+    }
+
     if (state.ap <= 0) {
       addLog("No Action Points left this season. Advance to Next Season.", "warn");
       playTone(180, 0.1, "sawtooth");
@@ -292,6 +331,20 @@
         tile.moisture = Math.min(100, tile.moisture + 4);
       }
 
+      // Water Gate channels moisture to neighbors when open
+      if (tile.type === "gate" && tile.gateOpen) {
+        for (const n of getNeighbors(tile.id)) {
+          n.moisture = Math.min(100, n.moisture + 12);
+        }
+      }
+
+      // Drainage Area drains excess moisture from neighbors
+      if (tile.type === "drainage") {
+        for (const n of getNeighbors(tile.id)) {
+          n.moisture = Math.max(0, n.moisture - 8);
+        }
+      }
+
       // Update type based on moisture
       if (!tile.algae && !tile.reeds) {
         tile.type = tile.moisture >= 55 ? "shallow" : "dry";
@@ -329,6 +382,13 @@
     // Health calculation
     const healthDelta = thrivingCount * 2 - algaeCount * 3;
     state.health = Math.max(0, Math.min(100, state.health + healthDelta));
+
+    // Check Water-Management Puzzle
+    if (isPuzzleSolved()) {
+      state.seeds += 15;
+      state.health = Math.min(100, state.health + 8);
+      addLog("Water-Management Puzzle solved! (+15 Seeds, +8% Health)", "info");
+    }
 
     playTone(320, 0.1);
     checkEndConditions();
@@ -428,10 +488,23 @@
     }
   }
 
+  function isPuzzleSolved() {
+    const openGates = state.tiles.filter((t) => t.type === "gate" && t.gateOpen).length;
+    return state.water >= 40 && state.water <= 75 && openGates >= 1;
+  }
+
+  function renderPuzzle() {
+    const solved = isPuzzleSolved();
+    puzzleDescEl.textContent = "Keep Water Level between 40%–75% and have at least 1 Water Gate OPEN.";
+    puzzleStatusEl.textContent = solved ? "Solved! (+15 Seeds, +8% Health on Next Season)" : "In Progress";
+    puzzleStatusEl.className = `puzzle-status${solved ? " solved" : ""}`;
+  }
+
   function renderAll() {
     renderHud();
     renderGrid();
     renderInspector();
+    renderPuzzle();
     renderLog();
   }
 

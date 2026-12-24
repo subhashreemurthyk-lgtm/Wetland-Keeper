@@ -487,6 +487,35 @@ body {
   background: linear-gradient(145deg, #7f4f24, #9b2226);
 }
 
+.tile-gate {
+  background: linear-gradient(145deg, #355070, #2b4162);
+}
+
+.tile-drainage {
+  background: linear-gradient(145deg, #4a4e69, #22223b);
+}
+
+.puzzle-desc {
+  font-size: 0.86rem;
+  color: var(--text-main);
+  margin-bottom: 8px;
+}
+
+.puzzle-status {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(233, 196, 106, 0.18);
+  color: var(--accent-amber);
+}
+
+.puzzle-status.solved {
+  background: rgba(138, 177, 86, 0.22);
+  color: var(--accent-reed);
+}
+
 .tile-top {
   display: flex;
   justify-content: space-between;
