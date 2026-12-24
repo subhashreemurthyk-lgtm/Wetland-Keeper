@@ -1,0 +1,469 @@
+(() => {
+  const GRID_COLS = 5;
+  const GRID_ROWS = 4;
+  const TOTAL_TILES = GRID_COLS * GRID_ROWS;
+  const SEASONS = ["Spring", "Summer", "Autumn", "Winter"];
+  const WIN_SEASONS = 12;
+  const WIN_BIODIVERSITY = 100;
+
+  const WILDLIFE_SPECIES = ["🐸 Frog", "🦢 Heron", "🦋 Dragonfly", "🐢 Turtle"];
+
+  let state = {};
+  let soundEnabled = true;
+  let audioCtx = null;
+
+  // DOM Elements
+  const gridEl = document.getElementById("wetland-grid");
+  const hudSeason = document.getElementById("hud-season");
+  const hudAp = document.getElementById("hud-ap");
+  const hudSeeds = document.getElementById("hud-seeds");
+  const hudWater = document.getElementById("hud-water");
+  const hudBio = document.getElementById("hud-bio");
+  const hudHealthText = document.getElementById("hud-health-text");
+  const hudHealthFill = document.getElementById("hud-health-fill");
+  const inspectorEl = document.getElementById("tile-inspector");
+  const logEl = document.getElementById("field-log");
+  const toolBtns = document.querySelectorAll(".tool-btn");
+  const helpModal = document.getElementById("help-modal");
+  const endModal = document.getElementById("end-modal");
+  const endTitle = document.getElementById("end-title");
+  const endMessage = document.getElementById("end-message");
+  const btnEndContinue = document.getElementById("btn-end-continue");
+
+  function playTone(freq, duration = 0.08, type = "sine") {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch {
+      // Ignore audio errors if blocked by browser policy
+    }
+  }
+
+  function createInitialGrid() {
+    const tiles = [];
+    for (let i = 0; i < TOTAL_TILES; i++) {
+      const rand = Math.random();
+      let type = "dry";
+      let moisture = 25;
+      let reeds = false;
+      let algae = false;
+      let wildlife = null;
+
+      if (rand < 0.25) {
+        type = "shallow";
+        moisture = 75;
+      } else if (rand < 0.4) {
+        type = "reeds";
+        moisture = 65;
+        reeds = true;
+      } else if (rand < 0.5) {
+        type = "algae";
+        moisture = 60;
+        algae = true;
+      }
+
+      tiles.push({
+        id: i,
+        row: Math.floor(i / GRID_COLS) + 1,
+        col: (i % GRID_COLS) + 1,
+        type,
+        moisture,
+        reeds,
+        algae,
+        wildlife,
+      });
+    }
+    return tiles;
+  }
+
+  function initGame() {
+    state = {
+      turn: 1,
+      ap: 3,
+      maxAp: 3,
+      seeds: 40,
+      water: 60,
+      health: 80,
+      selectedTool: "reeds",
+      selectedTileId: null,
+      endless: false,
+      gameOver: false,
+      tiles: createInitialGrid(),
+      logs: [],
+    };
+    endModal.classList.add("hidden");
+    addLog("Welcome, Keeper! Restore the marshland and reach 100 Biodiversity.", "info");
+    renderAll();
+  }
+
+  function getSeasonInfo() {
+    const idx = (state.turn - 1) % 4;
+    const year = Math.floor((state.turn - 1) / 4) + 1;
+    return { name: SEASONS[idx], year };
+  }
+
+  function calculateBiodiversity() {
+    let bio = 0;
+    for (const t of state.tiles) {
+      if (t.type === "shallow") bio += 2;
+      if (t.reeds) bio += 4;
+      if (t.wildlife) bio += 8;
+      if (t.algae) bio -= 3;
+    }
+    return Math.max(0, bio);
+  }
+
+  function addLog(message, level = "normal") {
+    const { name, year } = getSeasonInfo();
+    state.logs.unshift({
+      text: `[${name} Y${year}] ${message}`,
+      level,
+    });
+    if (state.logs.length > 25) state.logs.pop();
+  }
+
+  function getTileVisual(tile) {
+    if (tile.algae) return { cls: "tile-algae", icon: "🦠", label: "Algae Bloom" };
+    if (tile.wildlife && tile.reeds) return { cls: "tile-thriving", icon: tile.wildlife.split(" ")[0], label: tile.wildlife.split(" ")[1] };
+    if (tile.reeds) return { cls: "tile-reeds", icon: "🌾", label: "Reed Bed" };
+    if (tile.moisture >= 55) return { cls: "tile-shallow", icon: "💧", label: "Shallow Marsh" };
+    return { cls: "tile-dry", icon: "🏜️", label: "Dry Peat" };
+  }
+
+  function applyTool(tile) {
+    if (state.gameOver) return;
+    if (state.ap <= 0) {
+      addLog("No Action Points left this season. Advance to Next Season.", "warn");
+      playTone(180, 0.1, "sawtooth");
+      renderLog();
+      return;
+    }
+
+    const tool = state.selectedTool;
+
+    if (tool === "reeds") {
+      if (tile.algae) {
+        addLog("Clear the algae bloom before planting reeds here.", "warn");
+        playTone(180, 0.1);
+        renderLog();
+        return;
+      }
+      if (tile.reeds) {
+        addLog("Reeds are already established on this plot.", "info");
+        renderLog();
+        return;
+      }
+      if (state.seeds < 10) {
+        addLog("Not enough Seeds (need 10).", "warn");
+        renderLog();
+        return;
+      }
+      state.ap -= 1;
+      state.seeds -= 10;
+      tile.reeds = true;
+      tile.type = "reeds";
+      tile.moisture = Math.min(100, tile.moisture + 10);
+      addLog(`Planted reeds at Plot (${tile.row},${tile.col}).`);
+      playTone(440, 0.08);
+    } else if (tool === "water") {
+      if (state.water < 15) {
+        addLog("Not enough Water Reserve (need 15).", "warn");
+        renderLog();
+        return;
+      }
+      state.ap -= 1;
+      state.water -= 15;
+      tile.moisture = Math.min(100, tile.moisture + 40);
+      if (!tile.reeds && !tile.algae) tile.type = "shallow";
+      addLog(`Restored water to Plot (${tile.row},${tile.col}).`, "info");
+      playTone(520, 0.09);
+    } else if (tool === "clear") {
+      if (!tile.algae) {
+        addLog("This plot has no algae to clear.", "info");
+        renderLog();
+        return;
+      }
+      state.ap -= 1;
+      tile.algae = false;
+      tile.type = tile.reeds ? "reeds" : tile.moisture >= 55 ? "shallow" : "dry";
+      state.health = Math.min(100, state.health + 3);
+      addLog(`Cleared algae bloom at Plot (${tile.row},${tile.col}).`);
+      playTone(360, 0.08);
+    } else if (tool === "wildlife") {
+      if (state.ap < 2) {
+        addLog("Need 2 Action Points to release wildlife.", "warn");
+        renderLog();
+        return;
+      }
+      if (state.seeds < 20) {
+        addLog("Need 20 Seeds to support wildlife release.", "warn");
+        renderLog();
+        return;
+      }
+      if (!tile.reeds || tile.algae || tile.moisture < 45) {
+        addLog("Wildlife requires a healthy, hydrated Reed Bed.", "warn");
+        renderLog();
+        return;
+      }
+      if (tile.wildlife) {
+        addLog("Wildlife already inhabits this plot.", "info");
+        renderLog();
+        return;
+      }
+      state.ap -= 2;
+      state.seeds -= 20;
+      tile.wildlife = WILDLIFE_SPECIES[Math.floor(Math.random() * WILDLIFE_SPECIES.length)];
+      addLog(`Released ${tile.wildlife} at Plot (${tile.row},${tile.col})!`, "info");
+      playTone(660, 0.12);
+    }
+
+    state.selectedTileId = tile.id;
+    renderAll();
+  }
+
+  function getNeighbors(id) {
+    const r = Math.floor(id / GRID_COLS);
+    const c = id % GRID_COLS;
+    const dirs = [
+      [r - 1, c],
+      [r + 1, c],
+      [r, c - 1],
+      [r, c + 1],
+    ];
+    return dirs
+      .filter(([nr, nc]) => nr >= 0 && nr < GRID_ROWS && nc >= 0 && nc < GRID_COLS)
+      .map(([nr, nc]) => state.tiles[nr * GRID_COLS + nc]);
+  }
+
+  function nextSeason() {
+    if (state.gameOver) return;
+
+    state.turn += 1;
+    state.ap = state.maxAp;
+    const { name } = getSeasonInfo();
+
+    // Seasonal weather effects
+    let evap = 6;
+    if (name === "Spring") {
+      state.water = Math.min(100, state.water + 25);
+      state.seeds += 10;
+      evap = 2;
+      addLog("Spring rains replenished water reserves (+25 Water, +10 Seeds).", "info");
+    } else if (name === "Summer") {
+      evap = 12;
+      addLog("Summer heat increased evaporation across the marsh.", "warn");
+    } else if (name === "Autumn") {
+      const wildlifeCount = state.tiles.filter((t) => t.wildlife).length;
+      const bonusSeeds = 8 + wildlifeCount * 4;
+      state.seeds += bonusSeeds;
+      addLog(`Autumn harvest yielded +${bonusSeeds} Seeds from thriving habitats.`, "info");
+    } else if (name === "Winter") {
+      state.water = Math.min(100, state.water + 10);
+      evap = 4;
+      addLog("Winter frost slowed growth; water reserves gained +10.");
+    }
+
+    // Simulate each tile
+    const newAlgaeTargets = [];
+    let algaeCount = 0;
+    let thrivingCount = 0;
+
+    for (const tile of state.tiles) {
+      tile.moisture = Math.max(0, tile.moisture - evap);
+
+      // Reeds retain moisture
+      if (tile.reeds) {
+        tile.moisture = Math.min(100, tile.moisture + 4);
+      }
+
+      // Update type based on moisture
+      if (!tile.algae && !tile.reeds) {
+        tile.type = tile.moisture >= 55 ? "shallow" : "dry";
+      }
+
+      // Wildlife leaves if plot dries out
+      if (tile.wildlife && tile.moisture < 30) {
+        addLog(`${tile.wildlife} migrated away from dry Plot (${tile.row},${tile.col}).`, "warn");
+        tile.wildlife = null;
+      }
+
+      if (tile.wildlife) thrivingCount++;
+
+      // Algae spread chance
+      if (tile.algae) {
+        algaeCount++;
+        const neighbors = getNeighbors(tile.id);
+        for (const n of neighbors) {
+          if (!n.algae && !n.reeds && Math.random() < 0.18) {
+            newAlgaeTargets.push(n);
+          }
+        }
+      }
+    }
+
+    for (const target of newAlgaeTargets) {
+      target.algae = true;
+      target.type = "algae";
+      target.wildlife = null;
+    }
+    if (newAlgaeTargets.length > 0) {
+      addLog(`Algae spread to ${newAlgaeTargets.length} neighboring plot(s)!`, "warn");
+    }
+
+    // Health calculation
+    const healthDelta = thrivingCount * 2 - algaeCount * 3;
+    state.health = Math.max(0, Math.min(100, state.health + healthDelta));
+
+    playTone(320, 0.1);
+    checkEndConditions();
+    renderAll();
+  }
+
+  function checkEndConditions() {
+    const bio = calculateBiodiversity();
+    if (state.health <= 0) {
+      state.gameOver = true;
+      endTitle.textContent = "Wetland Collapsed";
+      endMessage.textContent = `Ecosystem Health reached 0% in ${getSeasonInfo().name} Year ${getSeasonInfo().year}. Final Biodiversity: ${bio}.`;
+      btnEndContinue.classList.add("hidden");
+      endModal.classList.remove("hidden");
+      return;
+    }
+
+    if (!state.endless && (state.turn > WIN_SEASONS || bio >= WIN_BIODIVERSITY)) {
+      state.gameOver = true;
+      endTitle.textContent = "Wetland Restored!";
+      endMessage.textContent = `You achieved ${bio} Biodiversity with ${state.health}% Ecosystem Health by ${getSeasonInfo().name} Year ${getSeasonInfo().year}!`;
+      btnEndContinue.classList.remove("hidden");
+      endModal.classList.remove("hidden");
+    }
+  }
+
+  function renderGrid() {
+    gridEl.innerHTML = "";
+    for (const tile of state.tiles) {
+      const vis = getTileVisual(tile);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `tile ${vis.cls}${state.selectedTileId === tile.id ? " selected" : ""}`;
+      btn.setAttribute("aria-label", `Plot ${tile.row},${tile.col}: ${vis.label}, ${tile.moisture}% moisture`);
+      btn.innerHTML = `
+        <div class="tile-top">
+          <span>${tile.row},${tile.col}</span>
+          <span>${tile.moisture}%💧</span>
+        </div>
+        <div class="tile-center">${vis.icon}</div>
+        <div class="tile-bottom">${vis.label}</div>
+      `;
+      btn.addEventListener("click", () => applyTool(tile));
+      gridEl.appendChild(btn);
+    }
+  }
+
+  function renderHud() {
+    const { name, year } = getSeasonInfo();
+    const bio = calculateBiodiversity();
+    hudSeason.textContent = `${name} • Yr ${year}`;
+    hudAp.textContent = `${state.ap} / ${state.maxAp}`;
+    hudSeeds.textContent = state.seeds;
+    hudWater.textContent = state.water;
+    hudBio.textContent = `${bio} / ${WIN_BIODIVERSITY}`;
+    hudHealthText.textContent = `${state.health}%`;
+    hudHealthFill.style.width = `${state.health}%`;
+  }
+
+  function renderInspector() {
+    if (state.selectedTileId === null) {
+      inspectorEl.innerHTML = `<p class="muted">Select any wetland plot to inspect its soil, water, and wildlife status.</p>`;
+      return;
+    }
+    const tile = state.tiles[state.selectedTileId];
+    const vis = getTileVisual(tile);
+    inspectorEl.innerHTML = `
+      <div class="inspector-stat"><span>Plot</span><strong>(${tile.row}, ${tile.col})</strong></div>
+      <div class="inspector-stat"><span>Habitat</span><strong>${vis.label}</strong></div>
+      <div class="inspector-stat"><span>Moisture</span><strong>${tile.moisture}%</strong></div>
+      <div class="inspector-stat"><span>Reeds</span><strong>${tile.reeds ? "Established" : "None"}</strong></div>
+      <div class="inspector-stat"><span>Wildlife</span><strong>${tile.wildlife || "None"}</strong></div>
+      <div class="inspector-stat"><span>Algae</span><strong>${tile.algae ? "Active Bloom" : "Clear"}</strong></div>
+    `;
+  }
+
+  function renderLog() {
+    logEl.innerHTML = "";
+    for (const entry of state.logs) {
+      const li = document.createElement("li");
+      if (entry.level === "warn") li.className = "warn";
+      if (entry.level === "info") li.className = "info";
+      li.textContent = entry.text;
+      logEl.appendChild(li);
+    }
+  }
+
+  function renderAll() {
+    renderHud();
+    renderGrid();
+    renderInspector();
+    renderLog();
+  }
+
+  function selectTool(toolName) {
+    state.selectedTool = toolName;
+    toolBtns.forEach((b) => {
+      b.classList.toggle("active", b.dataset.tool === toolName);
+    });
+  }
+
+  // Event Listeners
+  toolBtns.forEach((btn) => {
+    btn.addEventListener("click", () => selectTool(btn.dataset.tool));
+  });
+
+  document.getElementById("btn-end-turn").addEventListener("click", nextSeason);
+  document.getElementById("btn-restart").addEventListener("click", initGame);
+  document.getElementById("btn-end-restart").addEventListener("click", initGame);
+  btnEndContinue.addEventListener("click", () => {
+    state.endless = true;
+    state.gameOver = false;
+    endModal.classList.add("hidden");
+    addLog("Entered Endless Keeper Mode!", "info");
+    renderAll();
+  });
+
+  document.getElementById("btn-help").addEventListener("click", () => helpModal.classList.remove("hidden"));
+  document.getElementById("btn-close-help").addEventListener("click", () => helpModal.classList.add("hidden"));
+  helpModal.addEventListener("click", (e) => {
+    if (e.target === helpModal) helpModal.classList.add("hidden");
+  });
+
+  document.getElementById("btn-sound").addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    document.getElementById("sound-icon").textContent = soundEnabled ? "🔊" : "🔇";
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (!helpModal.classList.contains("hidden") || !endModal.classList.contains("hidden")) return;
+    if (e.key === "1") selectTool("reeds");
+    else if (e.key === "2") selectTool("water");
+    else if (e.key === "3") selectTool("clear");
+    else if (e.key === "4") selectTool("wildlife");
+    else if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      nextSeason();
+    }
+  });
+
+  initGame();
+})();
