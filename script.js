@@ -511,6 +511,17 @@
       return;
     }
 
+    const allExtinct = Object.values(state.speciesHealth).every((hp) => hp <= 0);
+    if (allExtinct) {
+      state.gameOver = true;
+      endTitle.textContent = "Ecological Collapse";
+      endMessage.textContent = `All wetland species went extinct in ${getSeasonInfo().name} Year ${getSeasonInfo().year}. Final Score: ${state.score}.`;
+      btnNextLevel.classList.add("hidden");
+      btnEndContinue.classList.add("hidden");
+      endModal.classList.remove("hidden");
+      return;
+    }
+
     if (!state.endless && !state.level1Complete) {
       const level1Done = bio >= 30 && state.health >= 70 && state.puzzleSolvedOnce;
       if (level1Done) {
@@ -522,6 +533,15 @@
         endMessage.textContent = `Congratulations, Keeper! Score: ${state.score}${consBonus ? " (includes +100 Conservation Bonus!)" : ""}, Biodiversity: ${bio}, Health: ${state.health}%.`;
         btnNextLevel.classList.remove("hidden");
         btnEndContinue.classList.remove("hidden");
+        endModal.classList.remove("hidden");
+        return;
+      }
+      if (state.turn > state.maxTurns) {
+        state.gameOver = true;
+        endTitle.textContent = "Time's Up — Level 1";
+        endMessage.textContent = `You ran out of seasons (${state.maxTurns}) in Level 1. Final Score: ${state.score}, Biodiversity: ${bio}.`;
+        btnNextLevel.classList.add("hidden");
+        btnEndContinue.classList.add("hidden");
         endModal.classList.remove("hidden");
         return;
       }
@@ -830,8 +850,8 @@
 
   document.getElementById("btn-end-turn").addEventListener("click", nextSeason);
   document.getElementById("btn-next-level").addEventListener("click", () => initGame(2));
-  document.getElementById("btn-restart").addEventListener("click", () => initGame(1));
-  document.getElementById("btn-end-restart").addEventListener("click", () => initGame(1));
+  document.getElementById("btn-restart").addEventListener("click", () => initGame(state.level || 1));
+  document.getElementById("btn-end-restart").addEventListener("click", () => initGame(state.level || 1));
   btnEndContinue.addEventListener("click", () => {
     state.endless = true;
     state.gameOver = false;
