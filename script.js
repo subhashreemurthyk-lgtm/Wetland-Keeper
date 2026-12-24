@@ -271,7 +271,7 @@
       tile.moisture = Math.min(100, tile.moisture + 40);
       if (!tile.reeds && !tile.algae) tile.type = "shallow";
       addLog(`Restored water to Plot (${tile.row},${tile.col}).`, "info");
-      playTone(520, 0.09);
+      if (window.wetlandAudio) window.wetlandAudio.playWaterSound();
     } else if (tool === "clear") {
       if (!tile.algae) {
         addLog("This plot has no algae to clear.", "info");
@@ -311,7 +311,10 @@
       state.score += 30;
       tile.wildlife = WILDLIFE_SPECIES[Math.floor(Math.random() * WILDLIFE_SPECIES.length)];
       addLog(`Released ${tile.wildlife} at Plot (${tile.row},${tile.col})!`, "info");
-      playTone(660, 0.12);
+      if (window.wetlandAudio) {
+        const sType = tile.wildlife.includes("Frog") ? "frog" : tile.wildlife.includes("Heron") ? "bird" : "duck";
+        window.wetlandAudio.playAnimalSound(sType);
+      }
     }
 
     state.selectedTileId = tile.id;
@@ -834,7 +837,7 @@
     if (state.gameOver) return;
     state.water = Math.min(100, state.water + 10);
     addLog(`Water level raised to ${state.water}%.`, "info");
-    playTone(500, 0.06);
+    if (window.wetlandAudio) window.wetlandAudio.playWaterSound();
     renderHud();
     renderLog();
   });
@@ -843,7 +846,7 @@
     if (state.gameOver) return;
     state.water = Math.max(0, state.water - 10);
     addLog(`Water level lowered to ${state.water}%.`, "warn");
-    playTone(300, 0.06);
+    if (window.wetlandAudio) window.wetlandAudio.playWaterSound();
     renderHud();
     renderLog();
   });
@@ -868,6 +871,7 @@
 
   document.getElementById("btn-sound").addEventListener("click", () => {
     soundEnabled = !soundEnabled;
+    if (window.wetlandAudio) window.wetlandAudio.setEnabled(soundEnabled);
     document.getElementById("sound-icon").textContent = soundEnabled ? "🔊" : "🔇";
   });
 
