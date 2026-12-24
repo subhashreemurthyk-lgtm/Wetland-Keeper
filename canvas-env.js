@@ -30,10 +30,12 @@
   // Interactive collectibles (floating debris to clean & wild seeds to gather)
   const collectibles = [];
 
-  // Moving blockers for Level 2 (drifting logs)
+  // Moving blockers (drifting logs)
   const movingBlockers = [
-    { x: 180, yRatio: 0.72, w: 46, h: 14, speed: 65, dir: 1 },
-    { x: 640, yRatio: 0.83, w: 52, h: 14, speed: 80, dir: -1 },
+    { x: 180, yRatio: 0.70, w: 46, h: 14, speed: 75, dir: 1 },
+    { x: 420, yRatio: 0.76, w: 50, h: 14, speed: 90, dir: -1 },
+    { x: 640, yRatio: 0.82, w: 52, h: 14, speed: 85, dir: 1 },
+    { x: 820, yRatio: 0.88, w: 48, h: 14, speed: 95, dir: -1 },
   ];
 
   // Animated wetland species sprites
@@ -261,7 +263,7 @@
 
   function drawWaterAndPonds() {
     const targetLevel = typeof window.wetlandWaterLevel === "number" ? window.wetlandWaterLevel : 60;
-    displayWaterLevel += (targetLevel - displayWaterLevel) * 0.08;
+    displayWaterLevel += (targetLevel - displayWaterLevel) * 0.14;
     const levelOffset = (60 - displayWaterLevel) * 0.6;
     const waterTop = height * 0.66 + levelOffset;
 

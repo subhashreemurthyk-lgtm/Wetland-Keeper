@@ -366,7 +366,7 @@
     const { name } = getSeasonInfo();
 
     // Seasonal weather effects + increasing difficulty
-    let evap = 6 + Math.floor((state.turn - 1) / 2);
+    let evap = 8 + Math.floor((state.turn - 1) * 0.75);
     if (name === "Spring") {
       state.water = Math.min(100, state.water + 25);
       state.seeds += 10;
@@ -386,10 +386,10 @@
       addLog("Winter frost slowed growth; water reserves gained +10.");
     }
 
-    // Water leakage mechanic
+    // Water leakage mechanic (faster water changes)
     const openGates = state.tiles.filter((t) => t.type === "gate" && t.gateOpen).length;
-    if (state.water > 70 || openGates > 0) {
-      const leak = (state.water > 70 ? 6 : 0) + openGates * 3;
+    if (state.water > 65 || openGates > 0) {
+      const leak = (state.water > 65 ? 8 : 0) + openGates * 5;
       state.water = Math.max(0, state.water - leak);
       addLog(`Water leakage drained -${leak}% water through open gates/overflow.`, "warn");
     }
@@ -714,20 +714,20 @@
     const w = state.water;
     return {
       frogs: {
-        ok: w >= 45 && w <= 75 && reedCount >= 2,
-        reason: w < 45 ? "Too dry (need ≥45% water)" : w > 75 ? "Flooded (need ≤75% water)" : reedCount < 2 ? "Need 2+ Reed Beds" : "Optimal marsh habitat",
+        ok: w >= 50 && w <= 70 && reedCount >= 2,
+        reason: w < 50 ? "Too dry (need ≥50% water)" : w > 70 ? "Flooded (need ≤70% water)" : reedCount < 2 ? "Need 2+ Reed Beds" : "Optimal marsh habitat",
       },
       fish: {
-        ok: w >= 40 && w <= 85,
-        reason: w < 40 ? "Low water stress (need ≥40%)" : w > 85 ? "Overflow risk (need ≤85%)" : "Clear, oxygenated water",
+        ok: w >= 45 && w <= 78,
+        reason: w < 45 ? "Low water stress (need ≥45%)" : w > 78 ? "Overflow risk (need ≤78%)" : "Clear, oxygenated water",
       },
       ducks: {
-        ok: w >= 35 && w <= 80,
-        reason: w < 35 ? "Ponds too shallow (need ≥35%)" : w > 80 ? "High current (need ≤80%)" : "Calm paddling ponds",
+        ok: w >= 42 && w <= 74,
+        reason: w < 42 ? "Ponds too shallow (need ≥42%)" : w > 74 ? "High current (need ≤74%)" : "Calm paddling ponds",
       },
       birds: {
-        ok: state.health >= 60 && reedCount >= 3,
-        reason: state.health < 60 ? "Ecosystem health < 60%" : reedCount < 3 ? "Need 3+ Reed Beds for nesting" : "Thriving nesting grounds",
+        ok: state.health >= 65 && reedCount >= 3,
+        reason: state.health < 65 ? "Ecosystem health < 65%" : reedCount < 3 ? "Need 3+ Reed Beds for nesting" : "Thriving nesting grounds",
       },
     };
   }
