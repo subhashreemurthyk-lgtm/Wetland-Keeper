@@ -310,8 +310,14 @@ body {
 /* HUD */
 .hud-bar {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 10px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-amber), var(--accent-reed));
+  transition: width 0.3s ease;
 }
 
 .tutorial-banner {

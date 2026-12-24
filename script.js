@@ -20,6 +20,9 @@
   const hudSeason = document.getElementById("hud-season");
   const hudScore = document.getElementById("hud-score");
   const hudTimer = document.getElementById("hud-timer");
+  const hudSpeciesSummary = document.getElementById("hud-species-summary");
+  const hudProgress = document.getElementById("hud-progress");
+  const hudProgressFill = document.getElementById("hud-progress-fill");
   const hudAp = document.getElementById("hud-ap");
   const hudSeeds = document.getElementById("hud-seeds");
   const hudWater = document.getElementById("hud-water");
@@ -599,6 +602,16 @@
     }
     window.wetlandWaterLevel = state.water;
     hudBio.textContent = `${bio} / ${WIN_BIODIVERSITY}`;
+    const sp = getSpeciesProtection();
+    const okCount = [sp.frogs.ok, sp.fish.ok, sp.ducks.ok, sp.birds.ok].filter(Boolean).length;
+    hudSpeciesSummary.textContent = `${okCount} / 4 OK`;
+
+    const targetBio = state.level === 2 ? 50 : 30;
+    const targetHealth = state.level === 2 ? 75 : 70;
+    const doneCount = [bio >= targetBio, state.health >= targetHealth, state.puzzleSolvedOnce].filter(Boolean).length;
+    hudProgress.textContent = `${doneCount} / 3`;
+    hudProgressFill.style.width = `${Math.round((doneCount / 3) * 100)}%`;
+
     hudHealthText.textContent = `${state.health}%`;
     hudHealthFill.style.width = `${state.health}%`;
   }
