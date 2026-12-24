@@ -6,6 +6,7 @@
   let width = 0;
   let height = 0;
   let time = 0;
+  let displayWaterLevel = 60;
 
   // Player (Wetland Keeper) state
   const player = {
@@ -216,25 +217,37 @@
   }
 
   function drawWaterAndPonds() {
-    const level = typeof window.wetlandWaterLevel === "number" ? window.wetlandWaterLevel : 60;
-    const levelOffset = (60 - level) * 0.6;
+    const targetLevel = typeof window.wetlandWaterLevel === "number" ? window.wetlandWaterLevel : 60;
+    displayWaterLevel += (targetLevel - displayWaterLevel) * 0.08;
+    const levelOffset = (60 - displayWaterLevel) * 0.6;
     const waterTop = height * 0.66 + levelOffset;
 
     const waterGrad = ctx.createLinearGradient(0, waterTop, 0, height);
-    waterGrad.addColorStop(0, "#1f5666");
+    waterGrad.addColorStop(0, "#236477");
     waterGrad.addColorStop(0.5, "#16404d");
     waterGrad.addColorStop(1, "#0d262f");
     ctx.fillStyle = waterGrad;
     ctx.beginPath();
     ctx.moveTo(0, waterTop + 12);
-    for (let x = 0; x <= width; x += 35) {
-      const y = waterTop + Math.sin(x * 0.006 + 0.5) * 12;
-      ctx.lineTo(x, y);
+    for (let x = 0; x <= width; x += 25) {
+      const wave = Math.sin(x * 0.012 + time * 2.2) * 4 + Math.cos(x * 0.006 - time * 1.4) * 3;
+      ctx.lineTo(x, waterTop + wave);
     }
     ctx.lineTo(width, height);
     ctx.lineTo(0, height);
     ctx.closePath();
     ctx.fill();
+
+    // Animated surface highlight line
+    ctx.strokeStyle = "rgba(168, 218, 220, 0.38)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x <= width; x += 25) {
+      const wave = Math.sin(x * 0.012 + time * 2.2) * 4 + Math.cos(x * 0.006 - time * 1.4) * 3;
+      if (x === 0) ctx.moveTo(x, waterTop + wave);
+      else ctx.lineTo(x, waterTop + wave);
+    }
+    ctx.stroke();
 
     ctx.fillStyle = "rgba(38, 98, 114, 0.72)";
     ctx.beginPath();
@@ -244,6 +257,18 @@
     ctx.beginPath();
     ctx.ellipse(width * 0.78, height * 0.82, width * 0.18, height * 0.08, 0.06, 0, Math.PI * 2);
     ctx.fill();
+
+    // Expanding circular pond ripples
+    for (let i = 0; i < 3; i++) {
+      const progress = (time * 0.35 + i * 0.33) % 1;
+      const rx = i === 0 ? width * 0.22 : i === 1 ? width * 0.78 : width * 0.5;
+      const ry = i === 0 ? height * 0.78 : i === 1 ? height * 0.82 : height * 0.76;
+      ctx.strokeStyle = `rgba(168, 218, 220, ${(1 - progress) * 0.3})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(rx, ry, 10 + progress * 48, 4 + progress * 18, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     ctx.strokeStyle = "rgba(168, 218, 220, 0.22)";
     ctx.lineWidth = 1.5;
@@ -256,6 +281,23 @@
       ctx.lineTo(rx + len, ry);
       ctx.stroke();
     }
+
+    // Shoreline Water-Level Gauge Post
+    const gaugeX = width * 0.05;
+    const gaugeBottom = height * 0.74;
+    const gaugeHeight = 70;
+    ctx.fillStyle = "#3b2c22";
+    ctx.fillRect(gaugeX - 3, gaugeBottom - gaugeHeight, 6, gaugeHeight);
+    ctx.fillStyle = "#edf5ea";
+    for (let t = 0; t <= 4; t++) {
+      const ty = gaugeBottom - (t / 4) * gaugeHeight;
+      ctx.fillRect(gaugeX - 6, ty, 12, 1.5);
+    }
+    const markerY = gaugeBottom - (displayWaterLevel / 100) * gaugeHeight;
+    ctx.fillStyle = displayWaterLevel < 30 ? "#e07a5f" : displayWaterLevel > 80 ? "#e9c46a" : "#4ea8de";
+    ctx.beginPath();
+    ctx.arc(gaugeX, markerY, 4.5, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   function drawTree(x, y, scale) {

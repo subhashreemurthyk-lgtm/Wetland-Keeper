@@ -20,6 +20,8 @@
   const hudAp = document.getElementById("hud-ap");
   const hudSeeds = document.getElementById("hud-seeds");
   const hudWater = document.getElementById("hud-water");
+  const hudWaterFill = document.getElementById("hud-water-fill");
+  const hudWaterStatus = document.getElementById("hud-water-status");
   const hudBio = document.getElementById("hud-bio");
   const hudHealthText = document.getElementById("hud-health-text");
   const hudHealthFill = document.getElementById("hud-health-fill");
@@ -380,7 +382,18 @@
     hudSeason.textContent = `${name} • Yr ${year}`;
     hudAp.textContent = `${state.ap} / ${state.maxAp}`;
     hudSeeds.textContent = state.seeds;
-    hudWater.textContent = state.water;
+    hudWater.textContent = `${state.water}%`;
+    hudWaterFill.style.width = `${state.water}%`;
+    if (state.water < 30) {
+      hudWaterStatus.textContent = "Low • Drought";
+      hudWaterStatus.className = "water-status status-low";
+    } else if (state.water > 80) {
+      hudWaterStatus.textContent = "High • Flood";
+      hudWaterStatus.className = "water-status status-high";
+    } else {
+      hudWaterStatus.textContent = "Optimal";
+      hudWaterStatus.className = "water-status status-optimal";
+    }
     window.wetlandWaterLevel = state.water;
     hudBio.textContent = `${bio} / ${WIN_BIODIVERSITY}`;
     hudHealthText.textContent = `${state.health}%`;

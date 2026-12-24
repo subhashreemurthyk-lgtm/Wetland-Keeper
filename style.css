@@ -369,6 +369,39 @@ body {
   transform: scale(0.94);
 }
 
+.water-gauge-track {
+  height: 5px;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.water-gauge-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-danger), var(--accent-water));
+  transition: width 0.3s ease;
+}
+
+.water-status {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.water-status.status-low {
+  color: var(--accent-danger);
+}
+
+.water-status.status-optimal {
+  color: var(--accent-water);
+}
+
+.water-status.status-high {
+  color: var(--accent-amber);
+}
+
 /* Health Bar */
 .health-bar-wrap {
   background: var(--bg-surface);
