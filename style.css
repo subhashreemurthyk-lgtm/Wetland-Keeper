@@ -310,8 +310,38 @@ body {
 /* HUD */
 .hud-bar {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 10px;
+}
+
+.tutorial-banner {
+  background: rgba(78, 168, 222, 0.14);
+  border: 1px solid rgba(78, 168, 222, 0.35);
+  border-radius: var(--radius-md);
+  padding: 8px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.86rem;
+}
+
+.btn-sm {
+  padding: 4px 8px;
+  font-size: 0.8rem;
+}
+
+.objectives-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.objectives-list li.done {
+  color: var(--accent-reed);
+  font-weight: 600;
 }
 
 .hud-card {

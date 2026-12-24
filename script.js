@@ -17,6 +17,7 @@
   const gameShellEl = document.getElementById("game-shell");
   const gridEl = document.getElementById("wetland-grid");
   const hudSeason = document.getElementById("hud-season");
+  const hudScore = document.getElementById("hud-score");
   const hudAp = document.getElementById("hud-ap");
   const hudSeeds = document.getElementById("hud-seeds");
   const hudWater = document.getElementById("hud-water");
@@ -28,6 +29,11 @@
   const inspectorEl = document.getElementById("tile-inspector");
   const puzzleDescEl = document.getElementById("puzzle-desc");
   const puzzleStatusEl = document.getElementById("puzzle-status");
+  const tutorialBannerEl = document.getElementById("tutorial-banner");
+  const tutorialTextEl = document.getElementById("tutorial-text");
+  const objBioEl = document.getElementById("obj-bio");
+  const objHealthEl = document.getElementById("obj-health");
+  const objPuzzleEl = document.getElementById("obj-puzzle");
   const logEl = document.getElementById("field-log");
   const toolBtns = document.querySelectorAll(".tool-btn");
   const helpModal = document.getElementById("help-modal");
@@ -106,6 +112,7 @@
   function initGame() {
     state = {
       turn: 1,
+      score: 0,
       ap: 3,
       maxAp: 3,
       seeds: 40,
@@ -113,11 +120,15 @@
       health: 80,
       selectedTool: "reeds",
       selectedTileId: null,
+      tutorialStep: 1,
+      puzzleSolvedOnce: false,
+      level1Complete: false,
       endless: false,
       gameOver: false,
       tiles: createInitialGrid(),
       logs: [],
     };
+    tutorialBannerEl.classList.remove("hidden");
     endModal.classList.add("hidden");
     addLog("Welcome, Keeper! Restore the marshland and reach 100 Biodiversity.", "info");
     renderAll();
@@ -173,6 +184,7 @@
     // Clicking a Water Gate toggles it for free (0 AP)
     if (tile.type === "gate") {
       tile.gateOpen = !tile.gateOpen;
+      if (state.tutorialStep === 2) state.tutorialStep = 3;
       addLog(`Water Gate at (${tile.row},${tile.col}) ${tile.gateOpen ? "OPENED" : "CLOSED"}.`, "info");
       playTone(tile.gateOpen ? 480 : 320, 0.08);
       state.selectedTileId = tile.id;
@@ -215,6 +227,8 @@
       }
       state.ap -= 1;
       state.seeds -= 10;
+      state.score += 10;
+      if (state.tutorialStep === 1) state.tutorialStep = 2;
       tile.reeds = true;
       tile.type = "reeds";
       tile.moisture = Math.min(100, tile.moisture + 10);
@@ -240,6 +254,7 @@
       }
       state.ap -= 1;
       tile.algae = false;
+      state.score += 15;
       tile.type = tile.reeds ? "reeds" : tile.moisture >= 55 ? "shallow" : "dry";
       state.health = Math.min(100, state.health + 3);
       addLog(`Cleared algae bloom at Plot (${tile.row},${tile.col}).`);
@@ -267,6 +282,7 @@
       }
       state.ap -= 2;
       state.seeds -= 20;
+      state.score += 30;
       tile.wildlife = WILDLIFE_SPECIES[Math.floor(Math.random() * WILDLIFE_SPECIES.length)];
       addLog(`Released ${tile.wildlife} at Plot (${tile.row},${tile.col})!`, "info");
       playTone(660, 0.12);
@@ -385,9 +401,16 @@
 
     // Check Water-Management Puzzle
     if (isPuzzleSolved()) {
+      state.puzzleSolvedOnce = true;
       state.seeds += 15;
+      state.score += 50;
       state.health = Math.min(100, state.health + 8);
-      addLog("Water-Management Puzzle solved! (+15 Seeds, +8% Health)", "info");
+      addLog("Water-Management Puzzle solved! (+15 Seeds, +8% Health, +50 Score)", "info");
+    }
+
+    if (state.tutorialStep === 3) {
+      state.tutorialStep = 4;
+      tutorialBannerEl.classList.add("hidden");
     }
 
     playTone(320, 0.1);
@@ -404,6 +427,19 @@
       btnEndContinue.classList.add("hidden");
       endModal.classList.remove("hidden");
       return;
+    }
+
+    if (!state.endless && !state.level1Complete) {
+      const level1Done = bio >= 30 && state.health >= 70 && state.puzzleSolvedOnce;
+      if (level1Done) {
+        state.level1Complete = true;
+        state.gameOver = true;
+        endTitle.textContent = "Level 1 Complete!";
+        endMessage.textContent = `Congratulations, Keeper! You completed Level 1 with ${state.score} Score, ${bio} Biodiversity, and ${state.health}% Ecosystem Health.`;
+        btnEndContinue.classList.remove("hidden");
+        endModal.classList.remove("hidden");
+        return;
+      }
     }
 
     if (!state.endless && (state.turn > WIN_SEASONS || bio >= WIN_BIODIVERSITY)) {
@@ -440,6 +476,7 @@
     const { name, year } = getSeasonInfo();
     const bio = calculateBiodiversity();
     hudSeason.textContent = `${name} • Yr ${year}`;
+    hudScore.textContent = state.score;
     hudAp.textContent = `${state.ap} / ${state.maxAp}`;
     hudSeeds.textContent = state.seeds;
     hudWater.textContent = `${state.water}%`;
@@ -500,11 +537,36 @@
     puzzleStatusEl.className = `puzzle-status${solved ? " solved" : ""}`;
   }
 
+  function renderObjectivesAndTutorial() {
+    const bio = calculateBiodiversity();
+    const bioDone = bio >= 30;
+    const healthDone = state.health >= 70;
+    const puzzleDone = state.puzzleSolvedOnce;
+
+    objBioEl.textContent = `${bioDone ? "✅" : "⬜"} Reach 30+ Biodiversity (${bio}/30)`;
+    objBioEl.className = bioDone ? "done" : "";
+
+    objHealthEl.textContent = `${healthDone ? "✅" : "⬜"} Keep Health ≥ 70% (${state.health}%)`;
+    objHealthEl.className = healthDone ? "done" : "";
+
+    objPuzzleEl.textContent = `${puzzleDone ? "✅" : "⬜"} Solve Water Puzzle`;
+    objPuzzleEl.className = puzzleDone ? "done" : "";
+
+    if (state.tutorialStep === 1) {
+      tutorialTextEl.innerHTML = "<strong>Tutorial (1/3):</strong> Select <strong>Plant Reeds (1)</strong> and click any Dry Peat plot.";
+    } else if (state.tutorialStep === 2) {
+      tutorialTextEl.innerHTML = "<strong>Tutorial (2/3):</strong> Toggle a <strong>Water Gate (🔓/🔒)</strong> or adjust <strong>Water Level</strong> (40%–75%).";
+    } else if (state.tutorialStep === 3) {
+      tutorialTextEl.innerHTML = "<strong>Tutorial (3/3):</strong> Click <strong>Next Season (Space)</strong> to advance and complete the puzzle!";
+    }
+  }
+
   function renderAll() {
     renderHud();
     renderGrid();
     renderInspector();
     renderPuzzle();
+    renderObjectivesAndTutorial();
     renderLog();
   }
 
@@ -525,6 +587,7 @@
     gameShellEl.classList.remove("hidden");
     window.onWetlandCollect = (type) => {
     if (!state || state.gameOver) return;
+    state.score += 10;
     if (type === "seed") {
       state.seeds += 5;
       addLog("Keeper gathered +5 wild seeds from the marsh.", "info");
@@ -549,6 +612,10 @@
   document.getElementById("btn-start-game").addEventListener("click", showGame);
   document.getElementById("btn-menu-instructions").addEventListener("click", () => helpModal.classList.remove("hidden"));
   document.getElementById("btn-main-menu").addEventListener("click", showMenu);
+
+  document.getElementById("btn-dismiss-tutorial").addEventListener("click", () => {
+    tutorialBannerEl.classList.add("hidden");
+  });
 
   document.getElementById("btn-water-inc").addEventListener("click", () => {
     if (state.gameOver) return;
@@ -604,6 +671,7 @@
 
   window.onWetlandCollect = (type) => {
     if (!state || state.gameOver) return;
+    state.score += 10;
     if (type === "seed") {
       state.seeds += 5;
       addLog("Keeper gathered +5 wild seeds from the marsh.", "info");
