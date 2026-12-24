@@ -381,6 +381,7 @@
     hudAp.textContent = `${state.ap} / ${state.maxAp}`;
     hudSeeds.textContent = state.seeds;
     hudWater.textContent = state.water;
+    window.wetlandWaterLevel = state.water;
     hudBio.textContent = `${bio} / ${WIN_BIODIVERSITY}`;
     hudHealthText.textContent = `${state.health}%`;
     hudHealthFill.style.width = `${state.health}%`;
@@ -462,6 +463,24 @@
   document.getElementById("btn-start-game").addEventListener("click", showGame);
   document.getElementById("btn-menu-instructions").addEventListener("click", () => helpModal.classList.remove("hidden"));
   document.getElementById("btn-main-menu").addEventListener("click", showMenu);
+
+  document.getElementById("btn-water-inc").addEventListener("click", () => {
+    if (state.gameOver) return;
+    state.water = Math.min(100, state.water + 10);
+    addLog(`Water level raised to ${state.water}%.`, "info");
+    playTone(500, 0.06);
+    renderHud();
+    renderLog();
+  });
+
+  document.getElementById("btn-water-dec").addEventListener("click", () => {
+    if (state.gameOver) return;
+    state.water = Math.max(0, state.water - 10);
+    addLog(`Water level lowered to ${state.water}%.`, "warn");
+    playTone(300, 0.06);
+    renderHud();
+    renderLog();
+  });
 
   document.getElementById("btn-end-turn").addEventListener("click", nextSeason);
   document.getElementById("btn-restart").addEventListener("click", initGame);

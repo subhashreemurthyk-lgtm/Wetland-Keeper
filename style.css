@@ -336,6 +336,39 @@ body {
   font-weight: 700;
 }
 
+.water-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.btn-mini {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-panel);
+  color: var(--text-main);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.btn-mini:hover {
+  background: var(--accent-water);
+  color: #0b1911;
+}
+
+.btn-mini:active {
+  transform: scale(0.94);
+}
+
 /* Health Bar */
 .health-bar-wrap {
   background: var(--bg-surface);

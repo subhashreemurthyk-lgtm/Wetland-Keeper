@@ -71,9 +71,13 @@
             <span class="hud-label">Seeds</span>
             <strong id="hud-seeds" class="hud-value">40</strong>
           </div>
-          <div class="hud-card">
-            <span class="hud-label">Water Reserve</span>
-            <strong id="hud-water" class="hud-value">60</strong>
+          <div class="hud-card water-control-card">
+            <span class="hud-label">Water Level</span>
+            <div class="water-controls">
+              <button id="btn-water-dec" class="btn-mini" type="button" aria-label="Decrease water level" title="Decrease Water Level">−</button>
+              <strong id="hud-water" class="hud-value">60</strong>
+              <button id="btn-water-inc" class="btn-mini" type="button" aria-label="Increase water level" title="Increase Water Level">+</button>
+            </div>
           </div>
           <div class="hud-card">
             <span class="hud-label">Biodiversity</span>

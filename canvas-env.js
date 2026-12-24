@@ -216,7 +216,9 @@
   }
 
   function drawWaterAndPonds() {
-    const waterTop = height * 0.66;
+    const level = typeof window.wetlandWaterLevel === "number" ? window.wetlandWaterLevel : 60;
+    const levelOffset = (60 - level) * 0.6;
+    const waterTop = height * 0.66 + levelOffset;
 
     const waterGrad = ctx.createLinearGradient(0, waterTop, 0, height);
     waterGrad.addColorStop(0, "#1f5666");
