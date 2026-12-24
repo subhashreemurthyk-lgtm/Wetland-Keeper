@@ -13,6 +13,8 @@
   let audioCtx = null;
 
   // DOM Elements
+  const mainMenuEl = document.getElementById("main-menu");
+  const gameShellEl = document.getElementById("game-shell");
   const gridEl = document.getElementById("wetland-grid");
   const hudSeason = document.getElementById("hud-season");
   const hudAp = document.getElementById("hud-ap");
@@ -430,6 +432,21 @@
   toolBtns.forEach((btn) => {
     btn.addEventListener("click", () => selectTool(btn.dataset.tool));
   });
+
+  function showGame() {
+    mainMenuEl.classList.add("hidden");
+    gameShellEl.classList.remove("hidden");
+    initGame();
+  }
+
+  function showMenu() {
+    gameShellEl.classList.add("hidden");
+    mainMenuEl.classList.remove("hidden");
+  }
+
+  document.getElementById("btn-start-game").addEventListener("click", showGame);
+  document.getElementById("btn-menu-instructions").addEventListener("click", () => helpModal.classList.remove("hidden"));
+  document.getElementById("btn-main-menu").addEventListener("click", showMenu);
 
   document.getElementById("btn-end-turn").addEventListener("click", nextSeason);
   document.getElementById("btn-restart").addEventListener("click", initGame);

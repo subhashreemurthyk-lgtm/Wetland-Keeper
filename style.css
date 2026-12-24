@@ -25,10 +25,169 @@
 
 body {
   font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  background: radial-gradient(circle at top right, #1b3b2b 0%, var(--bg-deep) 60%);
+  background: var(--bg-deep);
   color: var(--text-main);
   min-height: 100vh;
   line-height: 1.5;
+  overflow-x: hidden;
+  position: relative;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Attractive Wetland Background */
+.wetland-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bg-sky {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #0d221c 0%, #1a3c2f 48%, #264f3d 75%, #122820 100%);
+}
+
+.bg-sun {
+  position: absolute;
+  top: 10%;
+  right: 14%;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(233, 196, 106, 0.45) 0%, rgba(233, 196, 106, 0.08) 55%, transparent 72%);
+  filter: blur(2px);
+}
+
+.bg-hills {
+  position: absolute;
+  bottom: 22%;
+  left: 0;
+  width: 100%;
+  height: 32%;
+  opacity: 0.9;
+}
+
+.bg-water {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 24%;
+  background: linear-gradient(180deg, #1b4958 0%, #0e2a35 100%);
+  border-top: 1px solid rgba(125, 200, 220, 0.2);
+}
+
+.water-ripple {
+  position: absolute;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(168, 218, 220, 0.35), transparent);
+  border-radius: 999px;
+  animation: ripple 7s ease-in-out infinite;
+}
+
+.water-ripple.r1 {
+  top: 28%;
+  left: 15%;
+  width: 34%;
+}
+
+.water-ripple.r2 {
+  top: 62%;
+  right: 18%;
+  width: 28%;
+  animation-delay: 2.5s;
+}
+
+@keyframes ripple {
+  0%, 100% { transform: translateX(0) scaleX(0.95); opacity: 0.35; }
+  50% { transform: translateX(18px) scaleX(1.08); opacity: 0.75; }
+}
+
+.bg-reeds {
+  position: absolute;
+  bottom: 4%;
+  font-size: 3.4rem;
+  opacity: 0.28;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
+}
+
+.left-reeds {
+  left: 2%;
+}
+
+.right-reeds {
+  right: 2%;
+}
+
+/* Main Menu Screen */
+.menu-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.menu-card {
+  background: rgba(19, 38, 28, 0.86);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(163, 196, 154, 0.28);
+  border-radius: 22px;
+  padding: 40px 36px;
+  max-width: 500px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.menu-badge {
+  font-size: 0.9rem;
+  padding: 6px 14px;
+}
+
+.menu-title {
+  font-size: 2.4rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  background: linear-gradient(135deg, #edf5ea 20%, #a3c977 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.menu-subtitle {
+  color: var(--text-muted);
+  font-size: 1rem;
+  max-width: 380px;
+}
+
+.menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.btn-lg {
+  padding: 13px 20px;
+  font-size: 1rem;
+  justify-content: center;
+}
+
+.menu-footer {
+  margin-top: 10px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  opacity: 0.85;
 }
 
 .app-shell {
