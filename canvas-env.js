@@ -30,6 +30,12 @@
   // Interactive collectibles (floating debris to clean & wild seeds to gather)
   const collectibles = [];
 
+  // Moving blockers for Level 2 (drifting logs)
+  const movingBlockers = [
+    { x: 180, yRatio: 0.72, w: 46, h: 14, speed: 65, dir: 1 },
+    { x: 640, yRatio: 0.83, w: 52, h: 14, speed: 80, dir: -1 },
+  ];
+
   // Animated wetland species sprites
   const species = {
     fish: [
@@ -170,6 +176,23 @@
         const push = hitRadius - dist;
         player.x += (rx / dist) * push;
         player.y += (ry / dist) * push;
+      }
+    }
+
+    // Moving blockers collision (Level 2)
+    if (window.wetlandLevel === 2) {
+      for (const b of movingBlockers) {
+        const by = height * b.yRatio;
+        const nearX = Math.max(b.x - b.w / 2, Math.min(player.x, b.x + b.w / 2));
+        const nearY = Math.max(by - b.h / 2, Math.min(player.y, by + b.h / 2));
+        const dxB = player.x - nearX;
+        const dyB = player.y - nearY;
+        const distB = Math.hypot(dxB, dyB);
+        if (distB < player.radius && distB > 0.001) {
+          const push = player.radius - distB;
+          player.x += (dxB / distB) * push;
+          player.y += (dyB / distB) * push;
+        }
       }
     }
 
@@ -563,6 +586,19 @@
     drawTrees();
     drawWaterAndPonds();
     drawRocks();
+    if (window.wetlandLevel === 2) {
+      for (const b of movingBlockers) {
+        b.x += b.speed * b.dir * dt;
+        if (b.x > width - 30) b.dir = -1;
+        if (b.x < 30) b.dir = 1;
+        const by = height * b.yRatio;
+        ctx.fillStyle = "#5c3d2e";
+        ctx.fillRect(b.x - b.w / 2, by - b.h / 2, b.w, b.h);
+        ctx.strokeStyle = "#3a251c";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(b.x - b.w / 2, by - b.h / 2, b.w, b.h);
+      }
+    }
     drawLilyPads();
     drawSpecies(dt);
     drawCollectibles();

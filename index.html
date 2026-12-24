@@ -162,7 +162,7 @@
       <!-- Right Sidebar: Tile Inspector & Field Log -->
       <aside class="sidebar">
         <div class="panel objectives-panel">
-          <h2>Level 1 Objectives</h2>
+          <h2 id="objectives-title">Level 1 Objectives</h2>
           <ul id="objectives-list" class="objectives-list">
             <li id="obj-bio">⬜ Reach 30+ Biodiversity</li>
             <li id="obj-health">⬜ Keep Health ≥ 70%</li>
@@ -232,6 +232,7 @@
       <div class="modal-body">
         <p id="end-message"></p>
         <div class="modal-actions">
+          <button id="btn-next-level" class="btn btn-primary hidden" type="button">Next: Level 2</button>
           <button id="btn-end-restart" class="btn btn-primary" type="button">Play Again</button>
           <button id="btn-end-continue" class="btn btn-outline hidden" type="button">Continue Endless Mode</button>
         </div>
