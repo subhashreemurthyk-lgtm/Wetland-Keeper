@@ -348,24 +348,49 @@ body {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 0.85rem;
+  gap: 10px;
+  font-size: 0.84rem;
 }
 
-.species-list li {
+.species-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.species-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
-.species-list li.protected span {
-  color: var(--accent-reed);
-  font-weight: 600;
+.species-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
 }
 
-.species-list li.at-risk span {
-  color: var(--accent-danger);
-  font-weight: 600;
+.species-badge.thriving { color: var(--accent-reed); }
+.species-badge.stressed { color: var(--accent-amber); }
+.species-badge.endangered { color: var(--accent-danger); }
+.species-badge.extinct { color: var(--text-muted); }
+
+.species-bar-track {
+  height: 5px;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.species-bar-fill {
+  height: 100%;
+  background: var(--accent-reed);
+  transition: width 0.3s ease;
+}
+
+.species-feedback {
+  font-size: 0.72rem;
+  color: var(--text-muted);
 }
 
 .hud-card {

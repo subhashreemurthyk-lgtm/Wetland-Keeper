@@ -127,6 +127,7 @@
       tutorialStep: 1,
       puzzleSolvedOnce: false,
       level1Complete: false,
+      speciesHealth: { frogs: 80, fish: 80, ducks: 80, birds: 80 },
       endless: false,
       gameOver: false,
       tiles: createInitialGrid(),
@@ -399,9 +400,17 @@
       addLog(`Algae spread to ${newAlgaeTargets.length} neighboring plot(s)!`, "warn");
     }
 
-    // Health calculation
+    // Health calculation & Species Survival update
     const sp = getSpeciesProtection();
-    const protectedCount = [sp.frogs, sp.fish, sp.ducks, sp.birds].filter(Boolean).length;
+    let protectedCount = 0;
+    for (const key of ["frogs", "fish", "ducks", "birds"]) {
+      if (sp[key].ok) {
+        protectedCount++;
+        state.speciesHealth[key] = Math.min(100, state.speciesHealth[key] + 15);
+      } else {
+        state.speciesHealth[key] = Math.max(0, state.speciesHealth[key] - 20);
+      }
+    }
     const atRiskCount = 4 - protectedCount;
     const healthDelta = thrivingCount * 2 - algaeCount * 3 + protectedCount - atRiskCount;
     state.health = Math.max(0, Math.min(100, state.health + healthDelta));
@@ -573,26 +582,64 @@
     const reedCount = state.tiles.filter((t) => t.reeds).length;
     const w = state.water;
     return {
-      frogs: w >= 45 && w <= 75 && reedCount >= 2,
-      fish: w >= 40 && w <= 85,
-      ducks: w >= 35 && w <= 80,
-      birds: state.health >= 60 && reedCount >= 3,
+      frogs: {
+        ok: w >= 45 && w <= 75 && reedCount >= 2,
+        reason: w < 45 ? "Too dry (need ≥45% water)" : w > 75 ? "Flooded (need ≤75% water)" : reedCount < 2 ? "Need 2+ Reed Beds" : "Optimal marsh habitat",
+      },
+      fish: {
+        ok: w >= 40 && w <= 85,
+        reason: w < 40 ? "Low water stress (need ≥40%)" : w > 85 ? "Overflow risk (need ≤85%)" : "Clear, oxygenated water",
+      },
+      ducks: {
+        ok: w >= 35 && w <= 80,
+        reason: w < 35 ? "Ponds too shallow (need ≥35%)" : w > 80 ? "High current (need ≤80%)" : "Calm paddling ponds",
+      },
+      birds: {
+        ok: state.health >= 60 && reedCount >= 3,
+        reason: state.health < 60 ? "Ecosystem health < 60%" : reedCount < 3 ? "Need 3+ Reed Beds for nesting" : "Thriving nesting grounds",
+      },
     };
   }
 
   function renderSpeciesProtection() {
     const sp = getSpeciesProtection();
-    window.wetlandSpeciesStatus = sp;
-
-    const updateItem = (el, label, ok) => {
-      el.className = ok ? "protected" : "at-risk";
-      el.innerHTML = `${label} <span>${ok ? "Protected" : "At Risk"}</span>`;
+    window.wetlandSpeciesStatus = {
+      frogs: sp.frogs.ok && state.speciesHealth.frogs > 0,
+      fish: sp.fish.ok && state.speciesHealth.fish > 0,
+      ducks: sp.ducks.ok && state.speciesHealth.ducks > 0,
+      birds: sp.birds.ok && state.speciesHealth.birds > 0,
     };
 
-    updateItem(spFrogsEl, "🐸 Frogs", sp.frogs);
-    updateItem(spFishEl, "🐟 Fish", sp.fish);
-    updateItem(spDucksEl, "🦆 Ducks", sp.ducks);
-    updateItem(spBirdsEl, "🐦 Birds", sp.birds);
+    const updateItem = (el, label, key, info) => {
+      const hp = state.speciesHealth[key];
+      let statusText = "Thriving";
+      let statusCls = "thriving";
+      if (hp <= 0) {
+        statusText = "Extinct";
+        statusCls = "extinct";
+      } else if (hp < 30) {
+        statusText = "Endangered";
+        statusCls = "endangered";
+      } else if (hp < 70 || !info.ok) {
+        statusText = "Stressed";
+        statusCls = "stressed";
+      }
+
+      el.className = "species-item";
+      el.innerHTML = `
+        <div class="species-row">
+          <span>${label} (${hp}%)</span>
+          <span class="species-badge ${statusCls}">${statusText}</span>
+        </div>
+        <div class="species-bar-track"><div class="species-bar-fill" style="width: ${hp}%;"></div></div>
+        <div class="species-feedback">${info.reason}</div>
+      `;
+    };
+
+    updateItem(spFrogsEl, "🐸 Frogs", "frogs", sp.frogs);
+    updateItem(spFishEl, "🐟 Fish", "fish", sp.fish);
+    updateItem(spDucksEl, "🦆 Ducks", "ducks", sp.ducks);
+    updateItem(spBirdsEl, "🐦 Birds", "birds", sp.birds);
   }
 
   function renderAll() {
