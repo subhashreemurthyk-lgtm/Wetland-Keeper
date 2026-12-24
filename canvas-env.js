@@ -605,6 +605,19 @@
     drawPlayer();
     drawSwayingGrass();
 
+    // Final Mission (Level 4) atmospheric fireflies
+    if (window.wetlandLevel === 4) {
+      for (let i = 0; i < 14; i++) {
+        const fx = (seeded(i + 200) * width + Math.sin(time * 0.8 + i) * 35) % width;
+        const fy = height * 0.45 + seeded(i + 220) * (height * 0.35) + Math.cos(time * 1.1 + i) * 15;
+        const alpha = 0.35 + 0.45 * Math.sin(time * 3 + i * 1.7);
+        ctx.fillStyle = `rgba(233, 196, 106, ${Math.max(0.1, alpha)})`;
+        ctx.beginPath();
+        ctx.arc(fx, fy, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
     requestAnimationFrame(render);
   }
 

@@ -556,13 +556,15 @@
     if (!state.endless && state.level >= 2) {
       const targetBio = state.level === 4 ? 70 : state.level === 3 ? 60 : 50;
       const targetHealth = state.level === 4 ? 80 : 75;
-      const levelDone = bio >= targetBio && state.health >= targetHealth && state.puzzleSolvedOnce;
+      const sp = getSpeciesProtection();
+      const allSpeciesOk = state.level < 4 || (sp.frogs.ok && sp.fish.ok && sp.ducks.ok && sp.birds.ok);
+      const levelDone = bio >= targetBio && state.health >= targetHealth && state.puzzleSolvedOnce && allSpeciesOk;
       if (levelDone) {
         state.gameOver = true;
         const grandBonus = state.level === 4 ? 250 : 100;
         const consBonus = state.health >= 90 ? 100 : 0;
         state.score += grandBonus + consBonus;
-        endTitle.textContent = state.level === 4 ? "Level 4 Complete — Grand Master!" : `Level ${state.level} Complete!`;
+        endTitle.textContent = state.level === 4 ? "Final Wetland Mission Complete!" : `Level ${state.level} Complete!`;
         endMessage.textContent = `Outstanding! Score: ${state.score} (+${grandBonus} Level Bonus${consBonus ? ", +100 Conservation Bonus" : ""}), Biodiversity: ${bio}, Health: ${state.health}%.`;
         if (state.level < 4) {
           btnNextLevel.textContent = `Next: Level ${state.level + 1}`;
