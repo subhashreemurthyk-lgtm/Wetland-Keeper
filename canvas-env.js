@@ -456,8 +456,10 @@
   }
 
   function drawSpecies(dt) {
+    const status = window.wetlandSpeciesStatus || { frogs: true, fish: true, ducks: true, birds: true };
+
     // 1. Fish swimming underwater
-    for (const f of species.fish) {
+    if (status.fish) for (const f of species.fish) {
       f.x += f.speed * f.dir * dt;
       if (f.x > width + 30) f.x = -30;
       if (f.x < -30) f.x = width + 30;
@@ -481,7 +483,7 @@
     }
 
     // 2. Ducks paddling on water surface
-    for (const d of species.ducks) {
+    if (status.ducks) for (const d of species.ducks) {
       d.x += d.speed * d.dir * dt;
       if (d.x > width + 40) d.x = -40;
       if (d.x < -40) d.x = width + 40;
@@ -512,7 +514,7 @@
     }
 
     // 3. Frogs hopping on lily pads
-    for (const fr of species.frogs) {
+    if (status.frogs) for (const fr of species.frogs) {
       const hopCycle = (time * 0.8 + fr.phase) % 3;
       const hopArc = hopCycle < 0.5 ? Math.sin((hopCycle / 0.5) * Math.PI) * 10 : 0;
       const fx = width * fr.xRatio;
@@ -530,7 +532,7 @@
     }
 
     // 4. Birds flying in the sky with flapping wings
-    for (const b of species.birds) {
+    if (status.birds) for (const b of species.birds) {
       b.x += b.speed * b.dir * dt;
       if (b.x > width + 40) b.x = -40;
       if (b.x < -40) b.x = width + 40;

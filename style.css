@@ -344,6 +344,30 @@ body {
   font-weight: 600;
 }
 
+.species-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.species-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.species-list li.protected span {
+  color: var(--accent-reed);
+  font-weight: 600;
+}
+
+.species-list li.at-risk span {
+  color: var(--accent-danger);
+  font-weight: 600;
+}
+
 .hud-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);

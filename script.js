@@ -34,6 +34,10 @@
   const objBioEl = document.getElementById("obj-bio");
   const objHealthEl = document.getElementById("obj-health");
   const objPuzzleEl = document.getElementById("obj-puzzle");
+  const spFrogsEl = document.getElementById("sp-frogs");
+  const spFishEl = document.getElementById("sp-fish");
+  const spDucksEl = document.getElementById("sp-ducks");
+  const spBirdsEl = document.getElementById("sp-birds");
   const logEl = document.getElementById("field-log");
   const toolBtns = document.querySelectorAll(".tool-btn");
   const helpModal = document.getElementById("help-modal");
@@ -396,8 +400,12 @@
     }
 
     // Health calculation
-    const healthDelta = thrivingCount * 2 - algaeCount * 3;
+    const sp = getSpeciesProtection();
+    const protectedCount = [sp.frogs, sp.fish, sp.ducks, sp.birds].filter(Boolean).length;
+    const atRiskCount = 4 - protectedCount;
+    const healthDelta = thrivingCount * 2 - algaeCount * 3 + protectedCount - atRiskCount;
     state.health = Math.max(0, Math.min(100, state.health + healthDelta));
+    state.score += protectedCount * 5;
 
     // Check Water-Management Puzzle
     if (isPuzzleSolved()) {
@@ -561,11 +569,38 @@
     }
   }
 
+  function getSpeciesProtection() {
+    const reedCount = state.tiles.filter((t) => t.reeds).length;
+    const w = state.water;
+    return {
+      frogs: w >= 45 && w <= 75 && reedCount >= 2,
+      fish: w >= 40 && w <= 85,
+      ducks: w >= 35 && w <= 80,
+      birds: state.health >= 60 && reedCount >= 3,
+    };
+  }
+
+  function renderSpeciesProtection() {
+    const sp = getSpeciesProtection();
+    window.wetlandSpeciesStatus = sp;
+
+    const updateItem = (el, label, ok) => {
+      el.className = ok ? "protected" : "at-risk";
+      el.innerHTML = `${label} <span>${ok ? "Protected" : "At Risk"}</span>`;
+    };
+
+    updateItem(spFrogsEl, "🐸 Frogs", sp.frogs);
+    updateItem(spFishEl, "🐟 Fish", sp.fish);
+    updateItem(spDucksEl, "🦆 Ducks", sp.ducks);
+    updateItem(spBirdsEl, "🐦 Birds", sp.birds);
+  }
+
   function renderAll() {
     renderHud();
     renderGrid();
     renderInspector();
     renderPuzzle();
+    renderSpeciesProtection();
     renderObjectivesAndTutorial();
     renderLog();
   }
