@@ -584,7 +584,8 @@
     drawTrees();
     drawWaterAndPonds();
     drawRocks();
-    const speedMult = window.wetlandLevel === 2 ? 1.45 : 0.85;
+    const diffMult = typeof window.wetlandDifficulty === "number" ? window.wetlandDifficulty : 1;
+    const speedMult = (window.wetlandLevel === 2 ? 1.45 : 0.85) * diffMult;
     for (const b of movingBlockers) {
       b.x += b.speed * speedMult * b.dir * dt;
       if (b.x > width - 30) b.dir = -1;

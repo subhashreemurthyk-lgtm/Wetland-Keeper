@@ -11,6 +11,7 @@
   let state = {};
   let soundEnabled = true;
   let audioCtx = null;
+  let timerInterval = null;
 
   // DOM Elements
   const mainMenuEl = document.getElementById("main-menu");
@@ -18,6 +19,7 @@
   const gridEl = document.getElementById("wetland-grid");
   const hudSeason = document.getElementById("hud-season");
   const hudScore = document.getElementById("hud-score");
+  const hudTimer = document.getElementById("hud-timer");
   const hudAp = document.getElementById("hud-ap");
   const hudSeeds = document.getElementById("hud-seeds");
   const hudWater = document.getElementById("hud-water");
@@ -122,6 +124,7 @@
       turn: 1,
       maxTurns: isL2 ? 8 : 12,
       score: isL2 && state.score ? state.score : 0,
+      timeLeft: isL2 ? 30 : 45,
       ap: isL2 ? 2 : 3,
       maxAp: isL2 ? 2 : 3,
       seeds: isL2 ? 35 : 40,
@@ -140,6 +143,8 @@
       logs: [],
     };
     window.wetlandLevel = level;
+    window.wetlandDifficulty = 1;
+    startTimer();
     btnNextLevel.classList.add("hidden");
     if (isL2) {
       tutorialBannerEl.classList.add("hidden");
@@ -324,15 +329,41 @@
       .map(([nr, nc]) => state.tiles[nr * GRID_COLS + nc]);
   }
 
-  function nextSeason() {
+  function startTimer() {
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      if (state.gameOver || mainMenuEl && !mainMenuEl.classList.contains("hidden") || !helpModal.classList.contains("hidden")) {
+        return;
+      }
+      state.timeLeft -= 1;
+      if (state.timeLeft <= 0) {
+        addLog("Season timer expired! Advancing to next season.", "warn");
+        nextSeason(true);
+      } else {
+        hudTimer.textContent = `${state.timeLeft}s`;
+      }
+    }, 1000);
+  }
+
+  function nextSeason(fromTimer = false) {
     if (state.gameOver) return;
+
+    // Speed Bonus if ended before timer ran out
+    if (!fromTimer && state.timeLeft >= 5) {
+      const speedBonus = Math.floor(state.timeLeft / 5) * 2;
+      state.score += speedBonus;
+      addLog(`Speed Bonus: +${speedBonus} Score (${state.timeLeft}s remaining)!`, "info");
+    }
 
     state.turn += 1;
     state.ap = state.maxAp;
+    const baseTime = state.level === 2 ? 30 : 45;
+    state.timeLeft = Math.max(15, baseTime - (state.turn - 1) * 2);
+    window.wetlandDifficulty = 1 + (state.turn - 1) * 0.08;
     const { name } = getSeasonInfo();
 
-    // Seasonal weather effects
-    let evap = 6;
+    // Seasonal weather effects + increasing difficulty
+    let evap = 6 + Math.floor((state.turn - 1) / 2);
     if (name === "Spring") {
       state.water = Math.min(100, state.water + 25);
       state.seeds += 10;
@@ -482,8 +513,10 @@
       if (level1Done) {
         state.level1Complete = true;
         state.gameOver = true;
+        const consBonus = state.health >= 90 ? 100 : 0;
+        state.score += consBonus;
         endTitle.textContent = "Level 1 Complete!";
-        endMessage.textContent = `Congratulations, Keeper! You completed Level 1 with ${state.score} Score, ${bio} Biodiversity, and ${state.health}% Ecosystem Health.`;
+        endMessage.textContent = `Congratulations, Keeper! Score: ${state.score}${consBonus ? " (includes +100 Conservation Bonus!)" : ""}, Biodiversity: ${bio}, Health: ${state.health}%.`;
         btnNextLevel.classList.remove("hidden");
         btnEndContinue.classList.remove("hidden");
         endModal.classList.remove("hidden");
@@ -549,6 +582,7 @@
     const bio = calculateBiodiversity();
     hudSeason.textContent = `L${state.level} • ${name} Y${year}`;
     hudScore.textContent = state.score;
+    hudTimer.textContent = `${state.timeLeft}s`;
     hudAp.textContent = `${state.ap} / ${state.maxAp}`;
     hudSeeds.textContent = state.seeds;
     hudWater.textContent = `${state.water}%`;
