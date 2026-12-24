@@ -30,6 +30,28 @@
   // Interactive collectibles (floating debris to clean & wild seeds to gather)
   const collectibles = [];
 
+  // Animated wetland species sprites
+  const species = {
+    fish: [
+      { x: 140, y: 0.78, speed: 32, dir: 1, color: "#f4a261", phase: 0 },
+      { x: 520, y: 0.84, speed: 24, dir: -1, color: "#e9c46a", phase: 2 },
+      { x: 860, y: 0.8, speed: 28, dir: 1, color: "#f4a261", phase: 4 },
+    ],
+    ducks: [
+      { x: 260, y: 0.74, speed: 20, dir: 1, phase: 0.5 },
+      { x: 740, y: 0.77, speed: 16, dir: -1, phase: 2.1 },
+    ],
+    frogs: [
+      { xRatio: 0.2, yRatio: 0.79, phase: 0 },
+      { xRatio: 0.75, yRatio: 0.83, phase: 2.4 },
+    ],
+    birds: [
+      { x: 100, y: 0.16, speed: 46, dir: 1, phase: 0 },
+      { x: 420, y: 0.22, speed: 38, dir: 1, phase: 1.7 },
+      { x: 780, y: 0.13, speed: 52, dir: -1, phase: 3.1 },
+    ],
+  };
+
   function seeded(seed) {
     const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
     return x - Math.floor(x);
@@ -433,6 +455,98 @@
     }
   }
 
+  function drawSpecies(dt) {
+    // 1. Fish swimming underwater
+    for (const f of species.fish) {
+      f.x += f.speed * f.dir * dt;
+      if (f.x > width + 30) f.x = -30;
+      if (f.x < -30) f.x = width + 30;
+      const fy = height * f.y + Math.sin(time * 2 + f.phase) * 4;
+      const tailWag = Math.sin(time * 8 + f.phase) * 4;
+
+      ctx.save();
+      ctx.translate(f.x, fy);
+      ctx.scale(f.dir, 1);
+      ctx.fillStyle = f.color;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 9, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-8, 0);
+      ctx.lineTo(-15, -4 + tailWag * 0.4);
+      ctx.lineTo(-15, 4 + tailWag * 0.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 2. Ducks paddling on water surface
+    for (const d of species.ducks) {
+      d.x += d.speed * d.dir * dt;
+      if (d.x > width + 40) d.x = -40;
+      if (d.x < -40) d.x = width + 40;
+      const dy = height * d.y + Math.sin(time * 2.5 + d.phase) * 2;
+
+      ctx.save();
+      ctx.translate(d.x, dy);
+      ctx.scale(d.dir, 1);
+      // Body
+      ctx.fillStyle = "#d8c3a5";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 12, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Head
+      ctx.fillStyle = "#2d6a4f";
+      ctx.beginPath();
+      ctx.arc(9, -6, 5, 0, Math.PI * 2);
+      ctx.fill();
+      // Beak
+      ctx.fillStyle = "#e9c46a";
+      ctx.beginPath();
+      ctx.moveTo(13, -6);
+      ctx.lineTo(18, -5);
+      ctx.lineTo(13, -3.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 3. Frogs hopping on lily pads
+    for (const fr of species.frogs) {
+      const hopCycle = (time * 0.8 + fr.phase) % 3;
+      const hopArc = hopCycle < 0.5 ? Math.sin((hopCycle / 0.5) * Math.PI) * 10 : 0;
+      const fx = width * fr.xRatio;
+      const fy = height * fr.yRatio - 4 - hopArc;
+
+      ctx.fillStyle = "#70e000";
+      ctx.beginPath();
+      ctx.ellipse(fx, fy, 6, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#0b1911";
+      ctx.beginPath();
+      ctx.arc(fx - 2.5, fy - 3.5, 1.5, 0, Math.PI * 2);
+      ctx.arc(fx + 2.5, fy - 3.5, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 4. Birds flying in the sky with flapping wings
+    for (const b of species.birds) {
+      b.x += b.speed * b.dir * dt;
+      if (b.x > width + 40) b.x = -40;
+      if (b.x < -40) b.x = width + 40;
+      const by = height * b.y + Math.sin(time * 1.5 + b.phase) * 8;
+      const flap = Math.sin(time * 7 + b.phase) * 6;
+
+      ctx.strokeStyle = "#edf5ea";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(b.x - 10, by - flap);
+      ctx.quadraticCurveTo(b.x - 4, by - 4, b.x, by);
+      ctx.quadraticCurveTo(b.x + 4, by - 4, b.x + 10, by - flap);
+      ctx.stroke();
+    }
+  }
+
   let lastTime = performance.now();
   function render(now) {
     const dt = Math.min((now - lastTime) / 1000, 0.05);
@@ -448,6 +562,7 @@
     drawWaterAndPonds();
     drawRocks();
     drawLilyPads();
+    drawSpecies(dt);
     drawCollectibles();
     drawPlayer();
     drawSwayingGrass();
