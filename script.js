@@ -352,6 +352,24 @@
       addLog("Winter frost slowed growth; water reserves gained +10.");
     }
 
+    // Water leakage mechanic
+    const openGates = state.tiles.filter((t) => t.type === "gate" && t.gateOpen).length;
+    if (state.water > 70 || openGates > 0) {
+      const leak = (state.water > 70 ? 6 : 0) + openGates * 3;
+      state.water = Math.max(0, state.water - leak);
+      addLog(`Water leakage drained -${leak}% water through open gates/overflow.`, "warn");
+    }
+
+    // Random Environmental Challenge
+    const challengeRoll = Math.random();
+    if (challengeRoll < 0.28) {
+      evap += 6;
+      addLog("Environmental Challenge: Heatwave! Extra evaporation this season.", "warn");
+    } else if (challengeRoll < 0.5) {
+      state.health = Math.max(0, state.health - 4);
+      addLog("Environmental Challenge: Runoff Pollution reduced Ecosystem Health by 4%.", "warn");
+    }
+
     // Simulate each tile
     const newAlgaeTargets = [];
     let algaeCount = 0;
